@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/terrava_logo.dart';
 import 'package:terrava/features/auth/providers/auth_session_provider.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
 import 'package:terrava/features/listings/presentation/create/create_listing_entry.dart';
@@ -71,13 +72,7 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            Text(
-              'TERRA',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: TerravaColors.primary,
-              ),
-            ),
+            const TerravaLogo(height: 22),
             Text(
               ' / My Listings',
               style: Theme.of(
@@ -113,7 +108,8 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
           if (sessionUser == null) {
             return Center(
               child: FilledButton(
-                onPressed: () => context.router.push(const SignInRoute()),
+                onPressed: () =>
+                    context.router.push(SignInRoute(intent: 'list')),
                 child: const Text('Sign in'),
               ),
             );
@@ -210,7 +206,7 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (visible.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 48),
                       child: Center(
                         child: Text(
@@ -263,7 +259,7 @@ class _OwnerCard extends ConsumerWidget {
               height: 160,
               width: double.infinity,
               child: listing.thumbnailUrl == null
-                  ? const ColoredBox(color: TerravaColors.surfaceContainer)
+                  ? ColoredBox(color: TerravaColors.surfaceContainer)
                   : CachedNetworkImage(
                       imageUrl: listing.thumbnailUrl!,
                       fit: BoxFit.cover,
@@ -276,7 +272,7 @@ class _OwnerCard extends ConsumerWidget {
                 children: [
                   Text(
                     listing.status.replaceAll('_', ' '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
@@ -294,7 +290,7 @@ class _OwnerCard extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text(
                       listing.locationLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: TerravaColors.onSurfaceVariant,
                       ),
                     ),
@@ -316,7 +312,7 @@ class _OwnerCard extends ConsumerWidget {
                     const SizedBox(height: 10),
                     Text(
                       listing.reviewNote!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: TerravaColors.onTertiaryContainer,
                         fontSize: 13,
                       ),

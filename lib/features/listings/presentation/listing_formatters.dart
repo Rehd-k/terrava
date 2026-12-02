@@ -1,11 +1,20 @@
 import 'dart:math' as math;
 
+enum AreaUnit { metric, imperial }
+
+/// Updated with the profile units preference so size labels follow it.
+AreaUnit activeAreaUnit = AreaUnit.metric;
+
 String currencySymbol(String currency) {
   switch (currency.toUpperCase()) {
     case 'NGN':
       return '₦';
     case 'USD':
       return '\$';
+    case 'GBP':
+      return '£';
+    case 'EUR':
+      return '€';
     default:
       return '$currency ';
   }
@@ -77,6 +86,16 @@ String formatFullPrice({
 }
 
 String formatLandSize(double sqm, {bool short = false}) {
+  if (activeAreaUnit == AreaUnit.imperial) {
+    final sqft = sqm * 10.76391041671;
+    final acres = sqm / 4046.8564224;
+    if (short) {
+      return acres >= 0.1
+          ? '${acres.toStringAsFixed(acres >= 10 ? 0 : 1)} ac'
+          : '${commas(sqft.round())} ft²';
+    }
+    return '${commas(sqft.round())} ft² · ${acres.toStringAsFixed(2)} ac';
+  }
   const plotSqm = 465.0;
   final plots = sqm / plotSqm;
   final wholePlots = plots.roundToDouble();
@@ -93,7 +112,13 @@ String formatLandSize(double sqm, {bool short = false}) {
   return '${commas(sqm.round())} sqm';
 }
 
-String formatInteriorSize(double sqm) => '${commas(sqm.round())} sqm';
+String formatInteriorSize(double sqm) {
+  if (activeAreaUnit == AreaUnit.imperial) {
+    final sqft = sqm * 10.76391041671;
+    return '${commas(sqft.round())} ft²';
+  }
+  return '${commas(sqm.round())} sqm';
+}
 
 String transactionLabel(String transactionType) {
   switch (transactionType) {
@@ -131,6 +156,8 @@ String listedByLabel(String listedBy) {
       return 'Listed by agent';
     case 'TENANT':
       return 'Listed by existing tenant';
+    case 'ESTATE_MANAGER':
+      return 'Listed by estate manager';
     case 'OWNER':
     default:
       return 'Directly by owner';
@@ -170,6 +197,20 @@ String formatListedAgo(DateTime? createdAt) {
   if (days < 30) return 'Listed $days days ago';
   final months = (days / 30).floor();
   return months == 1 ? 'Listed 1 month ago' : 'Listed $months months ago';
+}
+
+String formatUpdatedAgo(DateTime? updatedAt) {
+  if (updatedAt == null) return 'Updated recently';
+  final days = DateTime.now().difference(updatedAt).inDays;
+  if (days <= 0) return 'Updated today';
+  if (days == 1) return 'Updated 1 day ago';
+  if (days < 30) return 'Updated $days days ago';
+  final months = (days / 30).floor();
+  return months == 1 ? 'Updated 1 month ago' : 'Updated $months months ago';
+}
+
+String formatCountLabel(int count, String singular, String plural) {
+  return '${commas(count)} ${count == 1 ? singular : plural}';
 }
 
 String commas(int value) {

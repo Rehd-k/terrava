@@ -52,6 +52,18 @@ class MessagingRepository {
     }
   }
 
+  Future<ConversationSummary> startRoommateConversation(String userId) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/messaging/conversations/roommate',
+        data: {'userId': userId},
+      );
+      return ConversationSummary.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
   Future<ConversationSummary> getConversation(String id) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(

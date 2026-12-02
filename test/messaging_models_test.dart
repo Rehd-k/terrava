@@ -33,7 +33,7 @@ void main() {
     });
 
     expect(summary.otherUser.name, 'Elena Vance');
-    expect(summary.listing.city, 'Bel Air');
+    expect(summary.listing?.city, 'Bel Air');
     expect(summary.lastMessage?.body, contains('pavilion'));
     expect(summary.unreadCount, 1);
     expect(

@@ -200,15 +200,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         titleSpacing: 0,
         title: header == null
             ? const Text('Conversation')
-            : _ThreadTitle(header: header),
+            : _ThreadTitle(
+                header: header,
+                onOpenProfile: header.isRoommate
+                    ? () => context.router.push(
+                        RoommateProfileRoute(userId: header.otherUser.id),
+                      )
+                    : null,
+              ),
       ),
       body: Column(
         children: [
-          if (header != null)
+          if (header != null && _threadListing(header) != null)
             _ListingStrip(
-              header: header,
+              listing: _threadListing(header)!,
               onOpenListing: () {
-                context.router.push(ListingDetailRoute(id: header.listing.id));
+                context.router.push(
+                  ListingDetailRoute(id: _threadListing(header)!.id),
+                );
               },
             ),
           Expanded(
@@ -257,64 +266,72 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 }
 
+ConversationListing? _threadListing(ConversationSummary header) {
+  return header.listing ?? header.roommate?.listing;
+}
+
 class _ThreadTitle extends StatelessWidget {
-  const _ThreadTitle({required this.header});
+  const _ThreadTitle({required this.header, this.onOpenProfile});
 
   final ConversationSummary header;
+  final VoidCallback? onOpenProfile;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 18,
-          backgroundImage: header.otherUser.profileImageUrl == null
-              ? null
-              : CachedNetworkImageProvider(header.otherUser.profileImageUrl!),
-          child: header.otherUser.profileImageUrl == null
-              ? Text(
-                  header.otherUser.name.isNotEmpty
-                      ? header.otherUser.name[0].toUpperCase()
-                      : '?',
-                )
-              : null,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                header.otherUser.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              Text(
-                header.otherUser.verificationStatus == 'VERIFIED'
-                    ? 'Verified member'
-                    : 'Terrava member',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: TerravaColors.outline,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+    return InkWell(
+      onTap: onOpenProfile,
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundImage: header.otherUser.profileImageUrl == null
+                ? null
+                : CachedNetworkImageProvider(header.otherUser.profileImageUrl!),
+            child: header.otherUser.profileImageUrl == null
+                ? Text(
+                    header.otherUser.name.isNotEmpty
+                        ? header.otherUser.name[0].toUpperCase()
+                        : '?',
+                  )
+                : null,
           ),
-        ),
-      ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  header.otherUser.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+                Text(
+                  header.otherUser.verificationStatus == 'VERIFIED'
+                      ? 'Verified member'
+                      : 'Terrava member',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: TerravaColors.outline,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _ListingStrip extends StatelessWidget {
-  const _ListingStrip({required this.header, required this.onOpenListing});
+  const _ListingStrip({required this.listing, required this.onOpenListing});
 
-  final ConversationSummary header;
+  final ConversationListing listing;
   final VoidCallback onOpenListing;
 
   @override
@@ -332,13 +349,13 @@ class _ListingStrip extends StatelessWidget {
                 child: SizedBox(
                   width: 44,
                   height: 44,
-                  child: header.listing.thumbnailUrl == null
-                      ? const ColoredBox(
+                  child: listing.thumbnailUrl == null
+                      ? ColoredBox(
                           color: TerravaColors.surfaceContainerHigh,
                           child: Icon(Icons.home_outlined, size: 20),
                         )
                       : CachedNetworkImage(
-                          imageUrl: header.listing.thumbnailUrl!,
+                          imageUrl: listing.thumbnailUrl!,
                           fit: BoxFit.cover,
                         ),
                 ),
@@ -349,17 +366,18 @@ class _ListingStrip extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      header.listing.title,
+                      listing.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     Text(
                       [
-                        header.listing.transactionType,
-                        if (header.listing.city != null) header.listing.city!,
+                        if (listing.transactionType.isNotEmpty)
+                          listing.transactionType,
+                        if (listing.city != null) listing.city!,
                       ].join(' · '),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: TerravaColors.onSurfaceVariant,
                       ),
@@ -367,7 +385,7 @@ class _ListingStrip extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: TerravaColors.outline),
+              Icon(Icons.chevron_right, color: TerravaColors.outline),
             ],
           ),
         ),

@@ -36,14 +36,8 @@ class ListingDetailScreen extends ConsumerWidget {
         final listing = snapshot.data!;
         return Scaffold(
           backgroundColor: TerravaColors.background,
-          body: SafeArea(
-            bottom: false,
-            child: ListingDetailView(listing: listing),
-          ),
-          bottomNavigationBar: ListingContactBar(
-            listing: listing,
-            onContact: () => openListingInquiry(context, ref, listing),
-          ),
+          body: ListingDetailView(listing: listing),
+          bottomNavigationBar: ListingContactBar(listing: listing),
         );
       },
     );

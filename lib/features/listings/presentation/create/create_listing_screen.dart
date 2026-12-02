@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
 import 'package:terrava/features/listings/presentation/create/create_listing_chrome.dart';
 import 'package:terrava/features/listings/presentation/create/listing_preview_page.dart';
+import 'package:terrava/features/listings/presentation/create/nearby_listing_sheet.dart';
 import 'package:terrava/features/listings/presentation/create/photos_pricing_step.dart';
 import 'package:terrava/features/listings/presentation/create/pin_location_step.dart';
 import 'package:terrava/features/listings/presentation/create/typology_intent_step.dart';
@@ -42,6 +43,9 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(createListingProvider);
+    ref.read(createListingProvider.notifier).confirmNearby = (nearby) {
+      return showNearbyListingSheet(context, nearby);
+    };
 
     ref.listen(createListingProvider.select((s) => s.error), (_, error) {
       if (error == null || !mounted) return;

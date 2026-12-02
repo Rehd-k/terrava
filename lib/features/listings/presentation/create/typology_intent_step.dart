@@ -85,7 +85,7 @@ class TypologyIntentStep extends ConsumerWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const ColoredBox(color: TerravaColors.primaryContainer),
+                ColoredBox(color: TerravaColors.primaryContainer),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -110,7 +110,7 @@ class TypologyIntentStep extends ConsumerWidget {
                           color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             SizedBox(
@@ -153,7 +153,7 @@ class TypologyIntentStep extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Choose the category that best describes your property. This determines how it will appear to buyers and renters.',
           style: TextStyle(color: TerravaColors.onSurfaceVariant, height: 1.4),
         ),
@@ -167,7 +167,7 @@ class TypologyIntentStep extends ConsumerWidget {
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const Spacer(),
-            const Text(
+            Text(
               'REQUIRED',
               style: TextStyle(
                 color: TerravaColors.secondary,
@@ -203,7 +203,7 @@ class TypologyIntentStep extends ConsumerWidget {
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Select the listing intent for precision beacon styling.',
           style: TextStyle(color: TerravaColors.onSurfaceVariant),
         ),
@@ -223,7 +223,7 @@ class TypologyIntentStep extends ConsumerWidget {
             color: TerravaColors.secondaryContainer.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CircleAvatar(
@@ -341,7 +341,7 @@ class _TypeCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   if (selected)
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 10,
                       backgroundColor: TerravaColors.secondary,
                       child: Icon(
@@ -377,7 +377,7 @@ class _TypeCard extends StatelessWidget {
                       ),
                       child: Text(
                         option.badge!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: TerravaColors.onSecondaryContainer,
@@ -392,7 +392,7 @@ class _TypeCard extends StatelessWidget {
                 option.subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   color: TerravaColors.onSurfaceVariant,
                 ),
@@ -483,7 +483,7 @@ class _IntentRow extends StatelessWidget {
                     ),
                     Text(
                       option.subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: TerravaColors.onSurfaceVariant,
                       ),

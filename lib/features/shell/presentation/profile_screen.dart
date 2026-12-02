@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/network/api_exception.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/terrava_logo.dart';
 import 'package:terrava/features/auth/data/auth_models.dart';
 import 'package:terrava/features/auth/providers/auth_session_provider.dart';
 import 'package:terrava/features/auth/providers/profile_stats_provider.dart';
 import 'package:terrava/features/listings/presentation/create/create_listing_entry.dart';
+import 'package:terrava/features/shell/presentation/profile_preferences.dart';
 import 'package:terrava/features/messaging/providers/conversations_provider.dart';
 import 'package:terrava/features/saved/providers/saved_listings_provider.dart';
 
@@ -21,59 +23,40 @@ class ProfileScreen extends ConsumerWidget {
     final auth = ref.watch(authSessionProvider);
     final bottomInset = 96 + MediaQuery.paddingOf(context).bottom;
 
+    final signedIn = auth.asData?.value != null;
     return Scaffold(
       backgroundColor: TerravaColors.surface,
-      appBar: AppBar(
-        backgroundColor: TerravaColors.surface.withValues(alpha: 0.8),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'TERRA',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: 2.4,
-                color: TerravaColors.primary,
+      appBar: signedIn
+          ? AppBar(
+              backgroundColor: TerravaColors.surface.withValues(alpha: 0.8),
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              automaticallyImplyLeading: false,
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const TerravaLogo(height: 22),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: TerravaColors.secondary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: TerravaColors.secondary,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ],
-        ),
-        centerTitle: false,
-      ),
+              centerTitle: false,
+            )
+          : null,
       body: auth.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _SignedOutBody(
-          title: 'Could not load your session',
-          body: error.toString(),
-          actionLabel: 'Retry',
-          onAction: () => ref.invalidate(authSessionProvider),
-          bottomInset: bottomInset,
-        ),
+        error: (_, __) => GuestProfilePage(bottomInset: bottomInset),
         data: (user) {
           if (user == null) {
-            return _SignedOutBody(
-              title: 'Sign in to your profile',
-              body:
-                  'Listings you own, saved beacons, and inquiry threads stay with your Terrava account.',
-              actionLabel: 'Sign in',
-              onAction: () async {
-                await context.router.push<bool>(const SignInRoute());
-              },
-              bottomInset: bottomInset,
-            );
+            return GuestProfilePage(bottomInset: bottomInset);
           }
           return _SignedInProfile(user: user, bottomInset: bottomInset);
         },
@@ -149,7 +132,7 @@ class _SignedInProfile extends ConsumerWidget {
               title: 'Saved Properties',
               subtitle: 'Curated collection & beacons',
               trailing: _CountChip(label: '$savedCount'),
-              onTap: () => AutoTabsRouter.of(context).setActiveIndex(1),
+              onTap: () => AutoTabsRouter.of(context).setActiveIndex(2),
             ),
             _MenuRow(
               icon: Icons.chat_bubble_outline,
@@ -158,7 +141,14 @@ class _SignedInProfile extends ConsumerWidget {
               trailing: unread > 0
                   ? _PrimaryChip(label: unread > 9 ? '9+' : '$unread new')
                   : null,
-              onTap: () => AutoTabsRouter.of(context).setActiveIndex(2),
+              onTap: () => AutoTabsRouter.of(context).setActiveIndex(3),
+            ),
+            _MenuRow(
+              icon: Icons.group_outlined,
+              title: 'Roommate profile',
+              subtitle: 'Publish who you are and where you want to live',
+              onTap: () =>
+                  context.router.root.push(const RoommateEditorRoute()),
             ),
             if (user.role == 'ADMIN')
               _MenuRow(
@@ -169,6 +159,8 @@ class _SignedInProfile extends ConsumerWidget {
               ),
           ],
         ),
+        const SizedBox(height: 8),
+        const ProfileSettingsList(),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -359,7 +351,7 @@ class _ProfileHeader extends StatelessWidget {
                   width: 96,
                   height: 96,
                   padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: TerravaColors.surfaceContainerLowest,
                     shape: BoxShape.circle,
                   ),
@@ -382,7 +374,7 @@ class _ProfileHeader extends StatelessWidget {
                         : CachedNetworkImage(
                             imageUrl: user.profileImageUrl!,
                             fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) => const ColoredBox(
+                            errorWidget: (_, __, ___) => ColoredBox(
                               color: TerravaColors.surfaceContainer,
                               child: Icon(Icons.person),
                             ),
@@ -396,11 +388,11 @@ class _ProfileHeader extends StatelessWidget {
                     child: Container(
                       width: 32,
                       height: 32,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: TerravaColors.secondary,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.verified,
                         size: 18,
                         color: TerravaColors.onSecondary,
@@ -515,7 +507,7 @@ class _StatsStripState extends State<_StatsStrip>
                       child: Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: TerravaColors.secondary,
                           shape: BoxShape.circle,
                         ),
@@ -544,15 +536,15 @@ class _StatCell extends StatelessWidget {
   const _StatCell({
     required this.value,
     required this.label,
-    this.valueColor = TerravaColors.onSurface,
-    this.labelColor = TerravaColors.onSurfaceVariant,
+    this.valueColor,
+    this.labelColor,
     this.trailing,
   });
 
   final String value;
   final String label;
-  final Color valueColor;
-  final Color labelColor;
+  final Color? valueColor;
+  final Color? labelColor;
   final Widget? trailing;
 
   @override
@@ -568,7 +560,7 @@ class _StatCell extends StatelessWidget {
                 value,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: valueColor,
+                  color: valueColor ?? TerravaColors.onSurface,
                 ),
               ),
               if (trailing != null) ...[const SizedBox(width: 4), trailing!],
@@ -581,7 +573,7 @@ class _StatCell extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
-              color: labelColor,
+              color: labelColor ?? TerravaColors.onSurfaceVariant,
             ),
           ),
         ],
@@ -649,7 +641,7 @@ class _TrustCard extends StatelessWidget {
                   : user.verificationStatus == 'PENDING'
                   ? 'An admin is reviewing your account. You can browse and message while you wait.'
                   : 'An admin must verify your account before you can list a property.',
-              style: const TextStyle(
+              style: TextStyle(
                 color: TerravaColors.onSurfaceVariant,
                 fontSize: 13,
               ),
@@ -790,7 +782,7 @@ class _MenuRow extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: TerravaColors.surfaceContainer,
                 shape: BoxShape.circle,
               ),
@@ -817,7 +809,7 @@ class _MenuRow extends StatelessWidget {
               ),
             ),
             if (trailing != null) ...[trailing!, const SizedBox(width: 6)],
-            const Icon(
+            Icon(
               Icons.chevron_right,
               size: 20,
               color: TerravaColors.outline,
@@ -902,65 +894,3 @@ class _PrimaryChip extends StatelessWidget {
   }
 }
 
-class _SignedOutBody extends StatelessWidget {
-  const _SignedOutBody({
-    required this.title,
-    required this.body,
-    required this.bottomInset,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final String title;
-  final String body;
-  final double bottomInset;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(32, 0, 32, bottomInset),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.person_outline,
-              size: 36,
-              color: TerravaColors.secondary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: TerravaColors.onSurfaceVariant,
-                height: 1.45,
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: onAction,
-                style: FilledButton.styleFrom(
-                  backgroundColor: TerravaColors.primary,
-                  foregroundColor: TerravaColors.onPrimary,
-                ),
-                child: Text(actionLabel!),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}

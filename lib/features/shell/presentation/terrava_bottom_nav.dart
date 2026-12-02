@@ -1,29 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
 
-/// Shared floating pill nav for Map / Saved / Messages / Profile tabs.
+/// Shared floating pill nav for Home / Map / Saved / Messages / Profile.
 class TerravaBottomNav extends StatelessWidget {
   const TerravaBottomNav({
     super.key,
     required this.activeIndex,
     required this.onTap,
     this.messagesBadge = 0,
+    this.dark = false,
   });
 
   final int activeIndex;
   final ValueChanged<int> onTap;
   final int messagesBadge;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           decoration: BoxDecoration(
-            color: TerravaColors.surfaceContainerLowest,
+            color: dark
+                ? TerravaHomeColors.nav
+                : TerravaColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
@@ -37,33 +42,45 @@ class TerravaBottomNav extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _NavItem(
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home,
+                label: 'Home',
+                selected: activeIndex == 0,
+                dark: dark,
+                onTap: () => onTap(0),
+              ),
+              _NavItem(
                 icon: Icons.map_outlined,
                 selectedIcon: Icons.map,
                 label: 'Map',
-                selected: activeIndex == 0,
-                onTap: () => onTap(0),
+                selected: activeIndex == 1,
+                dark: dark,
+                onTap: () => onTap(1),
               ),
               _NavItem(
                 icon: Icons.bookmark_border,
                 selectedIcon: Icons.bookmark,
                 label: 'Saved',
-                selected: activeIndex == 1,
-                onTap: () => onTap(1),
+                selected: activeIndex == 2,
+                dark: dark,
+                onTap: () => onTap(2),
               ),
               _NavItem(
                 icon: Icons.chat_bubble_outline,
                 selectedIcon: Icons.chat_bubble,
                 label: 'Messages',
-                selected: activeIndex == 2,
+                selected: activeIndex == 3,
                 badge: messagesBadge,
-                onTap: () => onTap(2),
+                dark: dark,
+                onTap: () => onTap(3),
               ),
               _NavItem(
                 icon: Icons.person_outline,
                 selectedIcon: Icons.person,
                 label: 'Profile',
-                selected: activeIndex == 3,
-                onTap: () => onTap(3),
+                selected: activeIndex == 4,
+                dark: dark,
+                onTap: () => onTap(4),
               ),
             ],
           ),
@@ -80,6 +97,7 @@ class _NavItem extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
+    this.dark = false,
     this.badge = 0,
   });
 
@@ -88,18 +106,30 @@ class _NavItem extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool selected;
+  final bool dark;
   final int badge;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected
-        ? TerravaColors.primary
-        : TerravaColors.onSurfaceVariant;
+    final color = dark
+        ? (selected ? Colors.white : const Color(0xFFB7B7B7))
+        : (selected ? TerravaColors.primary : TerravaColors.onSurfaceVariant);
+    final labelStyle = GoogleFonts.inter(
+      fontSize: 11,
+      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      color: color,
+    );
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: selected && dark
+            ? BoxDecoration(
+                color: TerravaHomeColors.navSelected,
+                borderRadius: BorderRadius.circular(18),
+              )
+            : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -135,14 +165,7 @@ class _NavItem extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
-              ),
-            ),
+            Text(label, style: labelStyle),
           ],
         ),
       ),

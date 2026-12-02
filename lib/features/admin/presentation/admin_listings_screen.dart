@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/terrava_logo.dart';
 import 'package:terrava/features/admin/data/admin_models.dart';
 import 'package:terrava/features/admin/providers/admin_providers.dart';
 import 'package:terrava/features/listings/presentation/listing_formatters.dart';
@@ -66,13 +67,7 @@ class _AdminListingsScreenState extends ConsumerState<AdminListingsScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            Text(
-              'TERRA',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: TerravaColors.primary,
-              ),
-            ),
+            const TerravaLogo(height: 22),
             Text(
               ' / Listings',
               style: Theme.of(
@@ -114,7 +109,7 @@ class _AdminListingsScreenState extends ConsumerState<AdminListingsScreen> {
               const SizedBox(height: 4),
               Text(
                 '${page.total} in this filter',
-                style: const TextStyle(color: TerravaColors.onSurfaceVariant),
+                style: TextStyle(color: TerravaColors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               SingleChildScrollView(
@@ -142,7 +137,7 @@ class _AdminListingsScreenState extends ConsumerState<AdminListingsScreen> {
               ),
               const SizedBox(height: 16),
               if (page.items.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 48),
                   child: Center(
                     child: Text(
@@ -185,7 +180,7 @@ class _AdminListingCard extends StatelessWidget {
               height: 140,
               width: double.infinity,
               child: listing.thumbnailUrl == null
-                  ? const ColoredBox(color: TerravaColors.surfaceContainer)
+                  ? ColoredBox(color: TerravaColors.surfaceContainer)
                   : CachedNetworkImage(
                       imageUrl: listing.thumbnailUrl!,
                       fit: BoxFit.cover,
@@ -198,7 +193,7 @@ class _AdminListingCard extends StatelessWidget {
                 children: [
                   Text(
                     listingStatusLabel(listing.status),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
@@ -216,7 +211,7 @@ class _AdminListingCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       listing.locationLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: TerravaColors.onSurfaceVariant,
                       ),
                     ),
@@ -224,7 +219,7 @@ class _AdminListingCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     listing.listerName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: TerravaColors.onSurfaceVariant,
                       fontSize: 13,
                     ),

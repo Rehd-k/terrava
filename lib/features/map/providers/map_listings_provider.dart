@@ -1,8 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/network/api_exception.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
 import 'package:terrava/features/listings/data/listings_repository.dart';
+
+/// Street-level floor so a listing just past the screen edge still loads.
+const mapDiscoveryMinRadiusMeters = 400.0;
+
+/// City-level ceiling. Zooming further out does not pull the whole database.
+const mapDiscoveryMaxRadiusMeters = 20000.0;
 
 enum MapFilterPill { all, forSale, land, rental }
 
@@ -120,7 +128,8 @@ class MapDiscoveryState {
 class MapDiscoveryController extends Notifier<MapDiscoveryState> {
   CancelToken? _pinsToken;
   CancelToken? _detailToken;
-  MapBounds? _lastFetchedBounds;
+  MapLatLng? _lastFetchedCenter;
+  double? _lastFetchedRadius;
   ListingFilters? _lastFetchedFilters;
 
   @override
@@ -142,9 +151,28 @@ class MapDiscoveryController extends Notifier<MapDiscoveryState> {
     state = state.copyWith(searchQuery: value);
   }
 
-  Future<void> onBoundsChanged(MapBounds bounds) async {
-    state = state.copyWith(bounds: bounds);
-    await _fetchPinsIfNeeded(bounds: bounds, filters: state.filters);
+  Future<void> onCameraSettled(MapLatLng center, {required double radiusM}) async {
+    state = state.copyWith(cameraTarget: center);
+    if (state.searchQuery.trim().isNotEmpty) return;
+    await _fetchNearby(center, state.filters, radiusM: radiusM);
+  }
+
+  Future<void> clearSearch() async {
+    final filters = state.filters.copyWith(clearQ: true);
+    state = state.copyWith(
+      searchQuery: '',
+      filters: filters,
+      isSearching: false,
+      clearSearchError: true,
+    );
+    final center = state.cameraTarget;
+    if (center == null) return;
+    await _fetchNearby(
+      center,
+      filters,
+      radiusM: _lastFetchedRadius ?? mapDiscoveryMinRadiusMeters,
+      force: true,
+    );
   }
 
   void selectPill(MapFilterPill pill) {
@@ -167,21 +195,29 @@ class MapDiscoveryController extends Notifier<MapDiscoveryState> {
       q: state.filters.q,
     );
     state = state.copyWith(filters: filters);
-    final bounds = state.bounds;
-    if (bounds != null) {
-      await _fetchPinsIfNeeded(bounds: bounds, filters: filters, force: true);
+    if (state.searchQuery.trim().isNotEmpty) {
+      await search(state.searchQuery);
+      return;
+    }
+    final center = state.cameraTarget;
+    if (center != null) {
+      await _fetchNearby(
+        center,
+        filters,
+        radiusM: _lastFetchedRadius ?? mapDiscoveryMinRadiusMeters,
+        force: true,
+      );
     }
   }
 
   Future<List<MapListingPin>> search(String query) async {
     final q = query.trim();
     if (q.isEmpty) {
-      state = state.copyWith(
-        searchError: 'Enter a city, neighborhood, or property name.',
-      );
+      await clearSearch();
       return const [];
     }
 
+    _pinsToken?.cancel();
     state = state.copyWith(
       isSearching: true,
       searchQuery: q,
@@ -191,9 +227,10 @@ class MapDiscoveryController extends Notifier<MapDiscoveryState> {
     try {
       final results = await ref
           .read(listingsRepositoryProvider)
-          .search(q: q, bounds: state.bounds, filters: state.filters);
+          .search(q: q, filters: state.filters);
       state = state.copyWith(
         isSearching: false,
+        isLoadingPins: false,
         allPins: results,
         searchError: results.isEmpty
             ? 'No listings matched your search.'
@@ -240,31 +277,44 @@ class MapDiscoveryController extends Notifier<MapDiscoveryState> {
     state = state.copyWith(clearSelected: true);
   }
 
-  Future<void> _fetchPinsIfNeeded({
-    required MapBounds bounds,
-    required ListingFilters filters,
+  Future<void> _fetchNearby(
+    MapLatLng center,
+    ListingFilters filters, {
+    required double radiusM,
     bool force = false,
   }) async {
-    if (!force &&
-        _lastFetchedBounds == bounds &&
-        _lastFetchedFilters == filters) {
-      return;
-    }
+    final radius = radiusM
+        .clamp(mapDiscoveryMinRadiusMeters, mapDiscoveryMaxRadiusMeters)
+        .toDouble();
+    if (!force && !_needsFetch(center, filters, radius)) return;
 
+    final bounds = _boundsAround(center, radius);
     _pinsToken?.cancel();
     _pinsToken = CancelToken();
-    state = state.copyWith(isLoadingPins: true, clearPinsError: true);
+    state = state.copyWith(
+      bounds: bounds,
+      isLoadingPins: true,
+      clearPinsError: true,
+    );
 
     try {
       final pins = await ref
           .read(listingsRepositoryProvider)
           .fetchMapPins(
             bounds: bounds,
+            latitude: center.latitude,
+            longitude: center.longitude,
+            radiusM: radius,
             filters: filters,
             cancelToken: _pinsToken,
           );
-      _lastFetchedBounds = bounds;
+      _lastFetchedCenter = center;
+      _lastFetchedRadius = radius;
       _lastFetchedFilters = filters;
+      if (state.searchQuery.trim().isNotEmpty) {
+        state = state.copyWith(isLoadingPins: false);
+        return;
+      }
       final next = state.copyWith(allPins: pins, isLoadingPins: false);
       final stillVisible = next.pins.any(
         (p) => p.id == state.selectedListingId,
@@ -278,7 +328,44 @@ class MapDiscoveryController extends Notifier<MapDiscoveryState> {
       );
     }
   }
+
+  bool _needsFetch(MapLatLng center, ListingFilters filters, double radiusM) {
+    if (_lastFetchedFilters != filters) return true;
+    final last = _lastFetchedCenter;
+    final lastRadius = _lastFetchedRadius;
+    if (last == null || lastRadius == null) return true;
+    final moved = _distanceMeters(last, center);
+    return moved + radiusM > lastRadius;
+  }
 }
+
+MapBounds _boundsAround(MapLatLng center, double radiusM) {
+  const metersPerDegreeLat = 111320.0;
+  final dLat = radiusM / metersPerDegreeLat;
+  final cosLat = math.cos(center.latitude * math.pi / 180).abs();
+  final dLng = radiusM / (metersPerDegreeLat * (cosLat < 0.01 ? 0.01 : cosLat));
+  return MapBounds(
+    minLat: center.latitude - dLat,
+    maxLat: center.latitude + dLat,
+    minLng: center.longitude - dLng,
+    maxLng: center.longitude + dLng,
+  );
+}
+
+double _distanceMeters(MapLatLng a, MapLatLng b) {
+  const earthRadius = 6371000.0;
+  final dLat = _radians(b.latitude - a.latitude);
+  final dLng = _radians(b.longitude - a.longitude);
+  final h =
+      math.sin(dLat / 2) * math.sin(dLat / 2) +
+      math.cos(_radians(a.latitude)) *
+          math.cos(_radians(b.latitude)) *
+          math.sin(dLng / 2) *
+          math.sin(dLng / 2);
+  return earthRadius * 2 * math.atan2(math.sqrt(h), math.sqrt(1 - h));
+}
+
+double _radians(double degrees) => degrees * math.pi / 180;
 
 final mapDiscoveryControllerProvider =
     NotifierProvider<MapDiscoveryController, MapDiscoveryState>(

@@ -47,18 +47,16 @@ class AdminListingReviewScreen extends ConsumerWidget {
 
         return Scaffold(
           backgroundColor: TerravaColors.background,
-          body: SafeArea(
-            bottom: false,
-            child: ListingDetailView(
-              listing: detail,
-              header: Padding(
+          body: ListingDetailView(
+            listing: detail,
+            header: Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       listingStatusLabel(detail.status),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
@@ -74,7 +72,6 @@ class AdminListingReviewScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          ),
           bottomNavigationBar: pending || suspendable
               ? _ReviewActions(
                   pending: pending,

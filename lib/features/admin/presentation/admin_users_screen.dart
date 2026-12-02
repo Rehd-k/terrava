@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/terrava_logo.dart';
 import 'package:terrava/features/admin/data/admin_models.dart';
 import 'package:terrava/features/admin/providers/admin_providers.dart';
 
@@ -67,13 +68,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            Text(
-              'TERRA',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: TerravaColors.primary,
-              ),
-            ),
+            const TerravaLogo(height: 22),
             Text(
               ' / Users',
               style: Theme.of(
@@ -145,7 +140,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ),
               data: (page) {
                 if (page.items.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Text(
                       'No users in this filter.',
                       style: TextStyle(color: TerravaColors.onSurfaceVariant),

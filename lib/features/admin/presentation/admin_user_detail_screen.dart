@@ -81,7 +81,7 @@ class AdminUserDetailScreen extends ConsumerWidget {
                         ),
                         Text(
                           user.email,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: TerravaColors.onSurfaceVariant,
                           ),
                         ),
@@ -274,7 +274,7 @@ class _CountBox extends StatelessWidget {
             ),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: TerravaColors.onSurfaceVariant,
                 fontSize: 12,
               ),

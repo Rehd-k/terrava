@@ -1,6 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
 import 'package:terrava/features/listings/presentation/listing_formatters.dart';
+import 'package:terrava/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:terrava/features/onboarding/presentation/splash_screen.dart';
+import 'package:terrava/features/roommates/presentation/roommate_formatters.dart';
 
 void main() {
   test('formats NGN sale, land, and annual rent beacons', () {
@@ -55,6 +59,7 @@ void main() {
   test('listed-by labels and distance copy', () {
     expect(listedByLabel('OWNER'), 'Directly by owner');
     expect(listedByLabel('AGENT'), 'Listed by agent');
+    expect(listedByLabel('ESTATE_MANAGER'), 'Listed by estate manager');
     expect(listedByLabel('TENANT'), 'Listed by existing tenant');
     expect(
       formatDistanceFromUser(listingLat: 5.0377, listingLng: 7.9128),
@@ -84,6 +89,9 @@ void main() {
       'listingType': 'STANDARD',
       'status': 'APPROVED',
       'createdAt': '2026-09-17T05:00:00.000Z',
+      'updatedAt': '2026-11-02T05:00:00.000Z',
+      'viewCount': 18,
+      'saveCount': 4,
       'property': {
         'id': 'prop-1',
         'type': 'HOUSE',
@@ -111,5 +119,55 @@ void main() {
     expect(detail.listedBy, 'OWNER');
     expect(detail.totalDue, 86500000);
     expect(detail.property.city, 'Ewet Housing');
+    expect(detail.viewCount, 18);
+    expect(detail.saveCount, 4);
+    expect(detail.updatedAt, isNotNull);
+  });
+
+  testWidgets('splash and onboarding fit a small phone', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 560));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(const MaterialApp(home: SplashView()));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Property, on the map'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(home: OnboardingView(onFinished: () async {})),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('List it. Keep the agency fee.'), findsNothing);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('List it. Keep the agency fee.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('No inspection fee'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save it, then ask'), findsOneWidget);
+    expect(find.text('Explore the map'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('formats roommate amounts and move-in months', () {
+    expect(
+      roommateAmountLabel(role: 'NEED_PLACE', amount: 80000),
+      'Up to ₦80,000 / month',
+    );
+    expect(
+      roommateAmountLabel(role: 'HAVE_PLACE', amount: 150000),
+      '₦150,000 / month for the room',
+    );
+    expect(
+      roommatePlaceLine(role: 'NEED_PLACE', area: 'Yaba', radiusKm: 15),
+      'within 15 km of Yaba',
+    );
+    expect(formatRoommateMoveIn('2026-10'), 'October 2026');
   });
 }

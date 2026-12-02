@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/network/api_client.dart';
 import 'package:terrava/core/network/api_exception.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
+import 'package:terrava/features/listings/data/nearby_listing.dart';
+import 'package:terrava/features/listings/data/presence_attestation.dart';
 
 class ListingsRepository {
   ListingsRepository(this._dio);
@@ -12,6 +14,9 @@ class ListingsRepository {
   Future<List<MapListingPin>> fetchMapPins({
     required MapBounds bounds,
     ListingFilters filters = ListingFilters.empty,
+    double? latitude,
+    double? longitude,
+    double? radiusM,
     int limit = 200,
     CancelToken? cancelToken,
   }) async {
@@ -20,6 +25,9 @@ class ListingsRepository {
         '/listings/map',
         queryParameters: {
           ...bounds.toQuery(),
+          if (latitude != null) 'lat': latitude,
+          if (longitude != null) 'lng': longitude,
+          if (radiusM != null) 'radiusM': radiusM,
           ...filters.toQuery(),
           'limit': limit,
         },
@@ -118,10 +126,14 @@ class ListingsRepository {
     }
   }
 
-  Future<ListingDetail> submitListing(String id) async {
+  Future<ListingDetail> submitListing(
+    String id, {
+    required PresenceAttestation presence,
+  }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/listings/$id/submit',
+        data: presence.toJson(),
       );
       return ListingDetail.fromJson(response.data!);
     } on DioException catch (e) {
@@ -133,9 +145,32 @@ class ListingsRepository {
     if (e.type == DioExceptionType.cancel) {
       return e;
     }
+    final nearby = _nearbyConflict(e.response?.data);
+    if (nearby != null) return nearby;
     final error = e.error;
     if (error is ApiException) return error;
     return ApiException(message: e.message ?? 'Request failed');
+  }
+
+  NearbyListingException? _nearbyConflict(Object? data) {
+    if (data is! Map || data['code'] != 'NEARBY_LISTING') return null;
+    final raw = data['nearby'];
+    final nearby = raw is List
+        ? raw
+              .whereType<Map>()
+              .map(
+                (item) =>
+                    NearbyListing.fromJson(Map<String, dynamic>.from(item)),
+              )
+              .toList()
+        : <NearbyListing>[];
+    final message = data['message'];
+    return NearbyListingException(
+      message: message == null
+          ? 'Another listing is already near this location.'
+          : message.toString(),
+      nearby: nearby,
+    );
   }
 }
 

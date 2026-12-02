@@ -44,7 +44,9 @@ class _SaveListingButtonState extends ConsumerState<SaveListingButton> {
   Future<void> _toggle(bool currentlySaved) async {
     var user = ref.read(authSessionProvider).asData?.value;
     if (user == null) {
-      final signedIn = await context.router.push<bool>(const SignInRoute());
+      final signedIn = await context.router.push<bool>(
+        SignInRoute(intent: 'save'),
+      );
       if (signedIn != true) return;
       user = ref.read(authSessionProvider).asData?.value;
       if (user == null) return;

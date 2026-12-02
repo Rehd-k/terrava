@@ -4,6 +4,8 @@ class AuthUser {
     required this.name,
     required this.email,
     this.phone,
+    this.accountPurpose,
+    this.listerRole,
     this.profileImageUrl,
     required this.verificationStatus,
     required this.accountStatus,
@@ -15,6 +17,8 @@ class AuthUser {
   final String name;
   final String email;
   final String? phone;
+  final String? accountPurpose;
+  final String? listerRole;
   final String? profileImageUrl;
   final String verificationStatus;
   final String accountStatus;
@@ -27,6 +31,8 @@ class AuthUser {
       name: json['name'] as String,
       email: json['email'] as String,
       phone: json['phone'] as String?,
+      accountPurpose: json['accountPurpose'] as String?,
+      listerRole: json['listerRole'] as String?,
       profileImageUrl: json['profileImageUrl'] as String?,
       verificationStatus: json['verificationStatus'] as String,
       accountStatus: json['accountStatus'] as String,

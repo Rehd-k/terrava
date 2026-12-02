@@ -25,6 +25,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
   final _addressController = TextEditingController();
   final _cityController = TextEditingController();
   final _stateController = TextEditingController();
+  final _unitController = TextEditingController();
 
   static const _fallback = MapLatLng(34.0522, -118.2437);
 
@@ -42,6 +43,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
     _addressController.dispose();
     _cityController.dispose();
     _stateController.dispose();
+    _unitController.dispose();
     super.dispose();
   }
 
@@ -74,6 +76,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
       if (loaded.address != null) _addressController.text = loaded.address!;
       if (loaded.city != null) _cityController.text = loaded.city!;
       if (loaded.state != null) _stateController.text = loaded.state!;
+      if (loaded.unitLabel != null) _unitController.text = loaded.unitLabel!;
     });
     ref.listen(createListingProvider.select((s) => s.address), (_, next) {
       if (ref.read(createListingProvider).editingAddress) return;
@@ -105,7 +108,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
             color: TerravaColors.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
@@ -139,7 +142,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Terrava is map-first. Accurate coordinates ensure nearby buyers discover your listing directly.',
           style: TextStyle(color: TerravaColors.onSurfaceVariant, height: 1.4),
         ),
@@ -197,7 +200,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
                         color: TerravaColors.surface.withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
@@ -265,7 +268,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
                     color: TerravaColors.surface.withValues(alpha: 0.85),
                     child: Text(
                       (draft.city ?? 'MAP PIN').toUpperCase(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
@@ -290,13 +293,13 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.location_on,
                     size: 18,
                     color: TerravaColors.secondary,
                   ),
                   const SizedBox(width: 6),
-                  const Text(
+                  Text(
                     'DETECTED ADDRESS',
                     style: TextStyle(
                       fontSize: 11,
@@ -387,7 +390,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
                       draft.city,
                       draft.state,
                     ].whereType<String>().where((e) => e.isNotEmpty).join(', '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: TerravaColors.onSurfaceVariant,
                     ),
                   ),
@@ -395,6 +398,23 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
             ],
           ),
         ),
+        if (draft.needsUnit) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: _unitController,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              labelText: draft.propertyType == 'ROOM'
+                  ? 'Room number'
+                  : 'Flat or unit number',
+              hintText: 'e.g. 3B',
+              isDense: true,
+            ),
+            onChanged: (value) {
+              ref.read(createListingProvider.notifier).setUnitLabel(value);
+            },
+          ),
+        ],
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(16),
@@ -402,7 +422,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
             color: TerravaColors.surfaceContainerHigh.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CircleAvatar(
@@ -447,7 +467,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
 
   Widget _buildMap() {
     if (kIsWeb) {
-      return const ColoredBox(
+      return ColoredBox(
         color: TerravaColors.mapCanvas,
         child: Center(child: Text('Maps are available on iOS and Android.')),
       );
@@ -537,7 +557,7 @@ class _PrecisionPin extends StatelessWidget {
               ),
             ],
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
@@ -567,7 +587,7 @@ class _PrecisionPin extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        const CircleAvatar(
+        CircleAvatar(
           radius: 20,
           backgroundColor: TerravaColors.primary,
           child: Icon(Icons.villa, color: TerravaColors.secondaryFixed),
@@ -620,7 +640,7 @@ class _PulseDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
+    return SizedBox(
       width: 10,
       height: 10,
       child: DecoratedBox(

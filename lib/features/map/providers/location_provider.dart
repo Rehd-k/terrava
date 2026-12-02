@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 
 enum LocationPermissionStatus {
   unknown,
+  needsPrompt,
   granted,
   denied,
   permanentlyDenied,
@@ -42,7 +43,14 @@ class LocationController extends Notifier<LocationState> {
   @override
   LocationState build() => const LocationState();
 
-  Future<void> initialize() async {
+  /// Checks permission and reads a position when access is already granted.
+  /// Does not show the system prompt. The map asks first, then calls
+  /// [initialize] if the user opts in.
+  Future<void> prepare() => _resolve(requestIfNeeded: false);
+
+  Future<void> initialize() => _resolve(requestIfNeeded: true);
+
+  Future<void> _resolve({required bool requestIfNeeded}) async {
     state = state.copyWith(isLoading: true, clearError: true);
 
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -56,6 +64,28 @@ class LocationController extends Notifier<LocationState> {
     }
 
     var permission = await Geolocator.checkPermission();
+    final alreadyGranted =
+        permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+
+    if (!alreadyGranted && !requestIfNeeded) {
+      if (permission == LocationPermission.deniedForever) {
+        state = state.copyWith(
+          isLoading: false,
+          permission: LocationPermissionStatus.permanentlyDenied,
+          errorMessage:
+              'Location permission is permanently denied. Enable it in Settings.',
+        );
+        return;
+      }
+      state = state.copyWith(
+        isLoading: false,
+        permission: LocationPermissionStatus.needsPrompt,
+        clearError: true,
+      );
+      return;
+    }
+
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }

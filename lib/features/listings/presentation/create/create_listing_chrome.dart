@@ -46,7 +46,7 @@ class CreateListingHeader extends ConsumerWidget {
                 const Spacer(),
                 Text(
                   _stepTitles[step],
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.6,
@@ -65,7 +65,7 @@ class CreateListingHeader extends ConsumerWidget {
                           user?.name.isNotEmpty == true
                               ? user!.name[0].toUpperCase()
                               : '?',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: TerravaColors.onPrimary,
                             fontWeight: FontWeight.w700,
                             fontSize: 12,

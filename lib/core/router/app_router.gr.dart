@@ -11,6 +11,22 @@
 part of 'app_router.dart';
 
 /// generated route for
+/// [AdminHomeContentScreen]
+class AdminHomeContentRoute extends PageRouteInfo<void> {
+  const AdminHomeContentRoute({List<PageRouteInfo>? children})
+    : super(AdminHomeContentRoute.name, initialChildren: children);
+
+  static const String name = 'AdminHomeContentRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const AdminHomeContentScreen();
+    },
+  );
+}
+
+/// generated route for
 /// [AdminHomeScreen]
 class AdminHomeRoute extends PageRouteInfo<void> {
   const AdminHomeRoute({List<PageRouteInfo>? children})
@@ -129,6 +145,76 @@ class AdminListingsRouteArgs {
 }
 
 /// generated route for
+/// [AdminRoommateReportScreen]
+class AdminRoommateReportRoute
+    extends PageRouteInfo<AdminRoommateReportRouteArgs> {
+  AdminRoommateReportRoute({
+    Key? key,
+    required String userId,
+    List<PageRouteInfo>? children,
+  }) : super(
+         AdminRoommateReportRoute.name,
+         args: AdminRoommateReportRouteArgs(key: key, userId: userId),
+         rawPathParams: {'userId': userId},
+         initialChildren: children,
+       );
+
+  static const String name = 'AdminRoommateReportRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final pathParams = data.inheritedPathParams;
+      final args = data.argsAs<AdminRoommateReportRouteArgs>(
+        orElse: () => AdminRoommateReportRouteArgs(
+          userId: pathParams.getString('userId'),
+        ),
+      );
+      return AdminRoommateReportScreen(key: args.key, userId: args.userId);
+    },
+  );
+}
+
+class AdminRoommateReportRouteArgs {
+  const AdminRoommateReportRouteArgs({this.key, required this.userId});
+
+  final Key? key;
+
+  final String userId;
+
+  @override
+  String toString() {
+    return 'AdminRoommateReportRouteArgs{key: $key, userId: $userId}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! AdminRoommateReportRouteArgs) return false;
+    return key == other.key && userId == other.userId;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ userId.hashCode;
+}
+
+/// generated route for
+/// [AdminRoommateReportsScreen]
+class AdminRoommateReportsRoute extends PageRouteInfo<void> {
+  const AdminRoommateReportsRoute({List<PageRouteInfo>? children})
+    : super(AdminRoommateReportsRoute.name, initialChildren: children);
+
+  static const String name = 'AdminRoommateReportsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const AdminRoommateReportsScreen();
+    },
+  );
+}
+
+/// generated route for
 /// [AdminUserDetailScreen]
 class AdminUserDetailRoute extends PageRouteInfo<AdminUserDetailRouteArgs> {
   AdminUserDetailRoute({
@@ -193,6 +279,57 @@ class AdminUsersRoute extends PageRouteInfo<void> {
       return const AdminUsersScreen();
     },
   );
+}
+
+/// generated route for
+/// [AgentProfileScreen]
+class AgentProfileRoute extends PageRouteInfo<AgentProfileRouteArgs> {
+  AgentProfileRoute({
+    Key? key,
+    required String id,
+    List<PageRouteInfo>? children,
+  }) : super(
+         AgentProfileRoute.name,
+         args: AgentProfileRouteArgs(key: key, id: id),
+         rawPathParams: {'id': id},
+         initialChildren: children,
+       );
+
+  static const String name = 'AgentProfileRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final pathParams = data.inheritedPathParams;
+      final args = data.argsAs<AgentProfileRouteArgs>(
+        orElse: () => AgentProfileRouteArgs(id: pathParams.getString('id')),
+      );
+      return AgentProfileScreen(key: args.key, id: args.id);
+    },
+  );
+}
+
+class AgentProfileRouteArgs {
+  const AgentProfileRouteArgs({this.key, required this.id});
+
+  final Key? key;
+
+  final String id;
+
+  @override
+  String toString() {
+    return 'AgentProfileRouteArgs{key: $key, id: $id}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! AgentProfileRouteArgs) return false;
+    return key == other.key && id == other.id;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ id.hashCode;
 }
 
 /// generated route for
@@ -297,6 +434,22 @@ class CreateListingRouteArgs {
 
   @override
   int get hashCode => key.hashCode ^ listingId.hashCode;
+}
+
+/// generated route for
+/// [HomeScreen]
+class HomeRoute extends PageRouteInfo<void> {
+  const HomeRoute({List<PageRouteInfo>? children})
+    : super(HomeRoute.name, initialChildren: children);
+
+  static const String name = 'HomeRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const HomeScreen();
+    },
+  );
 }
 
 /// generated route for
@@ -415,6 +568,22 @@ class MyListingsRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [OnboardingScreen]
+class OnboardingRoute extends PageRouteInfo<void> {
+  const OnboardingRoute({List<PageRouteInfo>? children})
+    : super(OnboardingRoute.name, initialChildren: children);
+
+  static const String name = 'OnboardingRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const OnboardingScreen();
+    },
+  );
+}
+
+/// generated route for
 /// [ProfileScreen]
 class ProfileRoute extends PageRouteInfo<void> {
   const ProfileRoute({List<PageRouteInfo>? children})
@@ -428,6 +597,90 @@ class ProfileRoute extends PageRouteInfo<void> {
       return const ProfileScreen();
     },
   );
+}
+
+/// generated route for
+/// [RoommateEditorScreen]
+class RoommateEditorRoute extends PageRouteInfo<void> {
+  const RoommateEditorRoute({List<PageRouteInfo>? children})
+    : super(RoommateEditorRoute.name, initialChildren: children);
+
+  static const String name = 'RoommateEditorRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const RoommateEditorScreen();
+    },
+  );
+}
+
+/// generated route for
+/// [RoommateListScreen]
+class RoommateListRoute extends PageRouteInfo<void> {
+  const RoommateListRoute({List<PageRouteInfo>? children})
+    : super(RoommateListRoute.name, initialChildren: children);
+
+  static const String name = 'RoommateListRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const RoommateListScreen();
+    },
+  );
+}
+
+/// generated route for
+/// [RoommateProfileScreen]
+class RoommateProfileRoute extends PageRouteInfo<RoommateProfileRouteArgs> {
+  RoommateProfileRoute({
+    Key? key,
+    required String userId,
+    List<PageRouteInfo>? children,
+  }) : super(
+         RoommateProfileRoute.name,
+         args: RoommateProfileRouteArgs(key: key, userId: userId),
+         rawPathParams: {'userId': userId},
+         initialChildren: children,
+       );
+
+  static const String name = 'RoommateProfileRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final pathParams = data.inheritedPathParams;
+      final args = data.argsAs<RoommateProfileRouteArgs>(
+        orElse: () =>
+            RoommateProfileRouteArgs(userId: pathParams.getString('userId')),
+      );
+      return RoommateProfileScreen(key: args.key, userId: args.userId);
+    },
+  );
+}
+
+class RoommateProfileRouteArgs {
+  const RoommateProfileRouteArgs({this.key, required this.userId});
+
+  final Key? key;
+
+  final String userId;
+
+  @override
+  String toString() {
+    return 'RoommateProfileRouteArgs{key: $key, userId: $userId}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! RoommateProfileRouteArgs) return false;
+    return key == other.key && userId == other.userId;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ userId.hashCode;
 }
 
 /// generated route for
@@ -448,16 +701,113 @@ class SavedRoute extends PageRouteInfo<void> {
 
 /// generated route for
 /// [SignInScreen]
-class SignInRoute extends PageRouteInfo<void> {
-  const SignInRoute({List<PageRouteInfo>? children})
-    : super(SignInRoute.name, initialChildren: children);
+class SignInRoute extends PageRouteInfo<SignInRouteArgs> {
+  SignInRoute({Key? key, String? intent, List<PageRouteInfo>? children})
+    : super(
+        SignInRoute.name,
+        args: SignInRouteArgs(key: key, intent: intent),
+        rawQueryParams: {'intent': intent},
+        initialChildren: children,
+      );
 
   static const String name = 'SignInRoute';
 
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const SignInScreen();
+      final queryParams = data.queryParams;
+      final args = data.argsAs<SignInRouteArgs>(
+        orElse: () => SignInRouteArgs(intent: queryParams.optString('intent')),
+      );
+      return SignInScreen(key: args.key, intent: args.intent);
+    },
+  );
+}
+
+class SignInRouteArgs {
+  const SignInRouteArgs({this.key, this.intent});
+
+  final Key? key;
+
+  final String? intent;
+
+  @override
+  String toString() {
+    return 'SignInRouteArgs{key: $key, intent: $intent}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! SignInRouteArgs) return false;
+    return key == other.key && intent == other.intent;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ intent.hashCode;
+}
+
+/// generated route for
+/// [ForgotPasswordScreen]
+class ForgotPasswordRoute extends PageRouteInfo<ForgotPasswordRouteArgs> {
+  ForgotPasswordRoute({Key? key, String? email, List<PageRouteInfo>? children})
+    : super(
+        ForgotPasswordRoute.name,
+        args: ForgotPasswordRouteArgs(key: key, email: email),
+        rawQueryParams: {'email': email},
+        initialChildren: children,
+      );
+
+  static const String name = 'ForgotPasswordRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final queryParams = data.queryParams;
+      final args = data.argsAs<ForgotPasswordRouteArgs>(
+        orElse: () =>
+            ForgotPasswordRouteArgs(email: queryParams.optString('email')),
+      );
+      return ForgotPasswordScreen(key: args.key, email: args.email);
+    },
+  );
+}
+
+class ForgotPasswordRouteArgs {
+  const ForgotPasswordRouteArgs({this.key, this.email});
+
+  final Key? key;
+
+  final String? email;
+
+  @override
+  String toString() {
+    return 'ForgotPasswordRouteArgs{key: $key, email: $email}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ForgotPasswordRouteArgs) return false;
+    return key == other.key && email == other.email;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ email.hashCode;
+}
+
+/// generated route for
+/// [SplashScreen]
+class SplashRoute extends PageRouteInfo<void> {
+  const SplashRoute({List<PageRouteInfo>? children})
+    : super(SplashRoute.name, initialChildren: children);
+
+  static const String name = 'SplashRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const SplashScreen();
     },
   );
 }

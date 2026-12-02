@@ -216,6 +216,7 @@ class ListingProperty {
     required this.id,
     required this.type,
     this.address,
+    this.unitLabel,
     this.city,
     this.state,
     this.country,
@@ -232,6 +233,7 @@ class ListingProperty {
   final String id;
   final String type;
   final String? address;
+  final String? unitLabel;
   final String? city;
   final String? state;
   final String? country;
@@ -249,6 +251,7 @@ class ListingProperty {
       id: json['id'] as String,
       type: json['type'] as String,
       address: json['address'] as String?,
+      unitLabel: json['unitLabel'] as String?,
       city: json['city'] as String?,
       state: json['state'] as String?,
       country: json['country'] as String?,
@@ -271,12 +274,14 @@ class ListingLister {
     required this.id,
     required this.name,
     this.profileImageUrl,
+    this.phone,
     required this.verificationStatus,
   });
 
   final String id;
   final String name;
   final String? profileImageUrl;
+  final String? phone;
   final String verificationStatus;
 
   factory ListingLister.fromJson(Map<String, dynamic> json) {
@@ -284,6 +289,7 @@ class ListingLister {
       id: json['id'] as String,
       name: json['name'] as String,
       profileImageUrl: json['profileImageUrl'] as String?,
+      phone: json['phone'] as String?,
       verificationStatus: json['verificationStatus'] as String,
     );
   }
@@ -308,6 +314,9 @@ class ListingDetail {
     required this.lister,
     this.reviewNote,
     this.createdAt,
+    this.updatedAt,
+    this.viewCount = 0,
+    this.saveCount = 0,
   });
 
   final String id;
@@ -327,6 +336,9 @@ class ListingDetail {
   final ListingLister lister;
   final String? reviewNote;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final int viewCount;
+  final int saveCount;
 
   factory ListingDetail.fromJson(Map<String, dynamic> json) {
     return ListingDetail(
@@ -358,6 +370,11 @@ class ListingDetail {
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.tryParse(json['createdAt'] as String)?.toLocal(),
+      updatedAt: json['updatedAt'] == null
+          ? null
+          : DateTime.tryParse(json['updatedAt'] as String)?.toLocal(),
+      viewCount: (json['viewCount'] as num?)?.toInt() ?? 0,
+      saveCount: (json['saveCount'] as num?)?.toInt() ?? 0,
     );
   }
 

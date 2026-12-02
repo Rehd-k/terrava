@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/terrava_logo.dart';
 import 'package:terrava/features/auth/providers/auth_session_provider.dart';
 import 'package:terrava/features/listings/presentation/listing_formatters.dart';
 import 'package:terrava/features/saved/data/saved_listing.dart';
@@ -29,9 +30,9 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
   String? _focusedId;
   final _geoKey = GlobalKey();
 
-  void _goMap() => AutoTabsRouter.of(context).setActiveIndex(0);
+  void _goMap() => AutoTabsRouter.of(context).setActiveIndex(1);
 
-  void _goProfile() => AutoTabsRouter.of(context).setActiveIndex(3);
+  void _goProfile() => AutoTabsRouter.of(context).setActiveIndex(4);
 
   List<SavedListing> _visible(List<SavedListing> items) {
     var next = [...items];
@@ -75,13 +76,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         elevation: 0,
         title: Row(
           children: [
-            Text(
-              'TERRA',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: TerravaColors.primary,
-              ),
-            ),
+            const TerravaLogo(height: 22),
             Text(
               ' · SAVED',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -132,7 +127,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               actionLabel: 'Sign in',
               onAction: () async {
                 final signedIn = await context.router.push<bool>(
-                  const SignInRoute(),
+                  SignInRoute(intent: 'save'),
                 );
                 if (signedIn == true) {
                   await ref.read(savedListingsProvider.notifier).refresh();
@@ -211,7 +206,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                     ),
                     const SizedBox(height: 12),
                     if (visible.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(vertical: 32),
                         child: Center(
                           child: Text(
@@ -460,7 +455,7 @@ class _SavedCard extends StatelessWidget {
                 height: 180,
                 width: double.infinity,
                 child: listing.thumbnailUrl == null
-                    ? const ColoredBox(color: TerravaColors.surfaceContainer)
+                    ? ColoredBox(color: TerravaColors.surfaceContainer)
                     : CachedNetworkImage(
                         imageUrl: listing.thumbnailUrl!,
                         fit: BoxFit.cover,
@@ -487,7 +482,7 @@ class _SavedCard extends StatelessWidget {
               children: [
                 Text(
                   '${transactionLabel(listing.transactionType)} · ${propertyTypeLabel(listing.propertyType)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: TerravaColors.secondary,
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
@@ -505,7 +500,7 @@ class _SavedCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     listing.city!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: TerravaColors.onSurfaceVariant,
                     ),
                   ),
@@ -565,7 +560,7 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.bookmark_border,
               size: 36,
               color: TerravaColors.secondary,
@@ -578,7 +573,7 @@ class _EmptyState extends StatelessWidget {
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Open a listing and tap the heart to keep it in your collection.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -636,7 +631,7 @@ class _StatusBody extends StatelessWidget {
             Text(
               body,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: TerravaColors.onSurfaceVariant),
+              style: TextStyle(color: TerravaColors.onSurfaceVariant),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 20),

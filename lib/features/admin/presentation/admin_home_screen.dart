@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/terrava_logo.dart';
 import 'package:terrava/features/admin/providers/admin_providers.dart';
 
 @RoutePage()
@@ -26,13 +27,7 @@ class AdminHomeScreen extends ConsumerWidget {
         titleSpacing: 0,
         title: Row(
           children: [
-            Text(
-              'TERRA',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: TerravaColors.primary,
-              ),
-            ),
+            const TerravaLogo(height: 22),
             Text(
               ' / Admin',
               style: Theme.of(
@@ -77,7 +72,7 @@ class AdminHomeScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Verify accounts and review listings before they go live.',
                   style: TextStyle(color: TerravaColors.onSurfaceVariant),
                 ),
@@ -136,6 +131,26 @@ class AdminHomeScreen extends ConsumerWidget {
                       : '${data.pendingListings} submitted for review',
                   onTap: () => context.router.push(AdminListingsRoute()),
                 ),
+                const SizedBox(height: 12),
+                _QueueRow(
+                  icon: Icons.group_outlined,
+                  title: 'Reported roommates',
+                  subtitle: data.reportedRoommates == 0
+                      ? 'No open reports'
+                      : '${data.reportedRoommates} profiles reported',
+                  onTap: () => context.router.push(
+                    const AdminRoommateReportsRoute(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _QueueRow(
+                  icon: Icons.web_stories_outlined,
+                  title: 'Home content',
+                  subtitle:
+                      'Hero, cards, stories, agents, searches, newsletter',
+                  onTap: () =>
+                      context.router.push(const AdminHomeContentRoute()),
+                ),
               ],
             ),
           );
@@ -182,7 +197,7 @@ class _StatCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: TerravaColors.onSurfaceVariant,
                   fontSize: 13,
                 ),
@@ -234,7 +249,7 @@ class _QueueRow extends StatelessWidget {
                     ),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: TerravaColors.onSurfaceVariant,
                         fontSize: 13,
                       ),

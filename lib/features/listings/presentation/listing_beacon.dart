@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:terrava/core/theme/terrava_theme.dart';
 
 Future<Uint8List> createListingBeaconBitmap({
   required String label,
@@ -13,14 +12,14 @@ Future<Uint8List> createListingBeaconBitmap({
   Color background;
   Color foreground;
   if (propertyType == 'LAND') {
-    background = TerravaColors.secondary;
-    foreground = TerravaColors.onSecondary;
+    background = const Color(0xFF006C4A);
+    foreground = const Color(0xFFFFFFFF);
   } else if (transactionType == 'RENT' || transactionType == 'LEASE') {
-    background = TerravaColors.tertiaryContainer;
-    foreground = TerravaColors.tertiaryFixed;
+    background = const Color(0xFF2F1500);
+    foreground = const Color(0xFFFFDCC3);
   } else {
-    background = TerravaColors.primary;
-    foreground = TerravaColors.onPrimary;
+    background = const Color(0xFF000000);
+    foreground = const Color(0xFFFFFFFF);
   }
 
   const height = 72.0;
@@ -49,7 +48,7 @@ Future<Uint8List> createListingBeaconBitmap({
     canvas.drawRRect(
       rrect.inflate(3),
       Paint()
-        ..color = TerravaColors.secondaryFixed
+        ..color = const Color(0xFF85F8C4)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4,
     );

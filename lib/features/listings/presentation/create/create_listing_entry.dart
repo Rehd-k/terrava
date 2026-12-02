@@ -11,7 +11,9 @@ Future<void> openCreateListing(
 }) async {
   var user = ref.read(authSessionProvider).asData?.value;
   if (user == null) {
-    final signedIn = await context.router.root.push<bool>(const SignInRoute());
+    final signedIn = await context.router.root.push<bool>(
+      SignInRoute(intent: 'list'),
+    );
     if (signedIn != true || !context.mounted) return;
     user = ref.read(authSessionProvider).asData?.value;
   }
@@ -20,25 +22,34 @@ Future<void> openCreateListing(
   if (user.verificationStatus != 'VERIFIED') {
     if (!context.mounted) return;
     final pending = user.verificationStatus == 'PENDING';
-    await showDialog<void>(
+    final browse = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Verification required'),
+          title: Text(
+            pending ? 'Review is in progress' : 'Verification required',
+          ),
           content: Text(
             pending
-                ? 'Your account is waiting for admin verification before you can list a property.'
-                : 'An admin needs to verify your account before you can list a property.',
+                ? 'An admin verifies accounts before they can pin a listing. Browse the map to see what buyers will see.'
+                : 'An admin needs to verify your account before you can list a property. Browse the map while you wait.',
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('OK'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Close'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Browse the map'),
             ),
           ],
         );
       },
     );
+    if (browse == true && context.mounted) {
+      AutoTabsRouter.of(context).setActiveIndex(1);
+    }
     return;
   }
 

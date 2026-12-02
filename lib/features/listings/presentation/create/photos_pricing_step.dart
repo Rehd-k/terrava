@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
 import 'package:terrava/features/auth/providers/auth_session_provider.dart';
+import 'package:terrava/features/listings/presentation/create/property_feature_picker.dart';
 import 'package:terrava/features/listings/presentation/listing_formatters.dart';
 import 'package:terrava/features/listings/providers/create_listing_controller.dart';
 
@@ -111,7 +112,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
             color: TerravaColors.secondaryContainer,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
@@ -140,7 +141,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Upload visuals, set your terms, and submit for review. Listings go live on the map after approval.',
           style: TextStyle(color: TerravaColors.onSurfaceVariant, height: 1.4),
         ),
@@ -158,7 +159,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
             const Spacer(),
             Text(
               '${photos.length} of 20 added',
-              style: const TextStyle(color: TerravaColors.onSurfaceVariant),
+              style: TextStyle(color: TerravaColors.onSurfaceVariant),
             ),
           ],
         ),
@@ -196,7 +197,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
             color: TerravaColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Row(
+          child: Row(
             children: [
               CircleAvatar(
                 radius: 14,
@@ -297,6 +298,8 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
           ],
         ),
         const SizedBox(height: 28),
+        const PropertyFeaturePicker(),
+        const SizedBox(height: 28),
         Row(
           children: [
             const Icon(Icons.payments, size: 20),
@@ -326,7 +329,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
                 draft.isRental
                     ? 'ANNUAL ${draft.transactionType == 'LEASE' ? 'LEASE' : 'RENT'} (NGN)'
                     : 'ASKING PRICE (NGN)',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
@@ -424,7 +427,12 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
         Wrap(
           spacing: 8,
           children: [
-            for (final option in const ['OWNER', 'AGENT', 'TENANT'])
+            for (final option in const [
+              'OWNER',
+              'AGENT',
+              'ESTATE_MANAGER',
+              'TENANT',
+            ])
               ChoiceChip(
                 label: Text(listedByLabel(option)),
                 selected: draft.listedBy == option,
@@ -485,7 +493,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.verified,
                                 size: 13,
                                 color: TerravaColors.secondary,
@@ -493,7 +501,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
                               const SizedBox(width: 4),
                               Text(
                                 listedByLabel(draft.listedBy),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: TerravaColors.secondary,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -508,7 +516,7 @@ class _PhotosPricingStepState extends ConsumerState<PhotosPricingStep> {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 "OWNER'S ARCHITECTURAL NOTE",
                 style: TextStyle(
                   fontSize: 11,
@@ -671,7 +679,7 @@ class _AddPhotoCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircleAvatar(
@@ -679,9 +687,9 @@ class _AddPhotoCard extends StatelessWidget {
               child: Icon(Icons.add_a_photo, color: TerravaColors.primary),
             ),
             SizedBox(height: 8),
-            Text('+ Add Photos', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text('+ Take photo', style: TextStyle(fontWeight: FontWeight.w600)),
             Text(
-              'Up to 20 total',
+              'At the property · up to 20',
               style: TextStyle(
                 fontSize: 12,
                 color: TerravaColors.onSurfaceVariant,
@@ -707,7 +715,7 @@ class _PhotoImage extends StatelessWidget {
     if (photo.localPath != null && !kIsWeb) {
       return Image.file(File(photo.localPath!), fit: BoxFit.cover);
     }
-    return const ColoredBox(color: TerravaColors.surfaceContainer);
+    return ColoredBox(color: TerravaColors.surfaceContainer);
   }
 }
 
@@ -737,7 +745,7 @@ class _CounterCard extends StatelessWidget {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
@@ -793,7 +801,7 @@ class _MetricField extends StatelessWidget {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,

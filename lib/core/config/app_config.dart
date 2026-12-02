@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AppConfig {
   AppConfig._();
@@ -6,24 +7,52 @@ class AppConfig {
   static const String _apiBaseUrlFromEnv = String.fromEnvironment(
     'API_BASE_URL',
   );
+  static const String _mapboxFromDefine = String.fromEnvironment(
+    'MAPBOX_ACCESS_TOKEN',
+  );
+
+  static Future<void> load() async {
+    try {
+      await dotenv.load(fileName: '.env');
+    } catch (_) {
+      // A missing local env file falls back to --dart-define values.
+    }
+  }
+
+  static String _file(String key) {
+    if (!dotenv.isInitialized) return '';
+    return dotenv.env[key]?.trim() ?? '';
+  }
 
   /// NestJS API base URL.
-  /// Override with --dart-define=API_BASE_URL=...
-  /// Android emulator uses http://10.0.2.2:3000 to reach the host machine.
+  /// Set API_BASE_URL in the gitignored `.env`, or pass
+  /// --dart-define=API_BASE_URL=...
   static String get apiBaseUrl {
-    if (_apiBaseUrlFromEnv.isNotEmpty) {
-      return _apiBaseUrlFromEnv;
-    }
+    final fromFile = _file('API_BASE_URL');
+    if (fromFile.isNotEmpty) return fromFile;
+    if (_apiBaseUrlFromEnv.isNotEmpty) return _apiBaseUrlFromEnv;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://192.168.1.180:3000';
     }
-    return 'http://localhost:3000';
+    return 'http://192.168.1.180:3000';
   }
 
   /// Mapbox public access token (`pk....`).
-  /// Pass with --dart-define=MAPBOX_ACCESS_TOKEN=...
-  static const String mapboxAccessToken = String.fromEnvironment(
-    'MAPBOX_ACCESS_TOKEN',
-    defaultValue: '',
-  );
+  static String get mapboxAccessToken {
+    final fromFile = _file('MAPBOX_ACCESS_TOKEN');
+    if (fromFile.isNotEmpty) return fromFile;
+    return _mapboxFromDefine;
+  }
+
+  /// Google Cloud "Web application" client ID. Used as serverClientId.
+  static String get googleWebClientId => _file('GOOGLE_WEB_CLIENT_ID');
+
+  /// Google Cloud iOS client ID. Required for Sign in with Google on iOS.
+  static String get googleIosClientId => _file('GOOGLE_IOS_CLIENT_ID');
+
+  /// Apple Services ID. Required for Sign in with Apple on Android.
+  static String get appleServiceId => _file('APPLE_SERVICE_ID');
+
+  /// HTTPS callback registered on the Apple Services ID.
+  static String get appleRedirectUri => _file('APPLE_REDIRECT_URI');
 }

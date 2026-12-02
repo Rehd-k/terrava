@@ -52,7 +52,7 @@ class MessagesScreen extends ConsumerWidget {
               actionLabel: 'Sign in',
               onAction: () async {
                 final signedIn = await context.router.push<bool>(
-                  const SignInRoute(),
+                  SignInRoute(intent: 'inquire'),
                 );
                 if (signedIn == true) {
                   await ref.read(conversationsProvider.notifier).refresh();
@@ -77,7 +77,9 @@ class MessagesScreen extends ConsumerWidget {
                 return _StatusBody(
                   title: 'No inquiry threads yet',
                   body:
-                      'Open a listing and message the lister to start a conversation.',
+                      'Threads start from a listing. Open a property and ask about a showing, price, or documents.',
+                  actionLabel: 'Explore the map',
+                  onAction: () => AutoTabsRouter.of(context).setActiveIndex(1),
                   bottomInset: bottomInset,
                 );
               }
@@ -119,9 +121,11 @@ class _ConversationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unread = conversation.unreadCount > 0;
-    final preview =
-        conversation.lastMessage?.body ??
-        'Inquiry about ${conversation.listing.title}';
+    final isRoommate = conversation.isRoommate;
+    final preview = conversation.lastMessage?.body ??
+        (isRoommate
+            ? 'Say hello'
+            : 'Inquiry about ${conversation.listing?.title ?? 'this listing'}');
     final time = conversation.lastMessageAt ?? conversation.createdAt;
 
     return Material(
@@ -137,7 +141,7 @@ class _ConversationTile extends StatelessWidget {
               _Avatar(
                 imageUrl:
                     conversation.otherUser.profileImageUrl ??
-                    conversation.listing.thumbnailUrl,
+                    (isRoommate ? null : conversation.listing?.thumbnailUrl),
                 label: conversation.otherUser.name,
               ),
               const SizedBox(width: 12),
@@ -176,10 +180,12 @@ class _ConversationTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      conversation.listing.title,
+                      isRoommate
+                          ? 'Roommate'
+                          : (conversation.listing?.title ?? 'Listing'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: TerravaColors.onSurfaceVariant,
@@ -218,7 +224,7 @@ class _ConversationTile extends StatelessWidget {
                     conversation.unreadCount > 9
                         ? '9+'
                         : '${conversation.unreadCount}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: TerravaColors.onPrimary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -294,7 +300,7 @@ class _StatusBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.chat_bubble_outline,
               size: 36,
               color: TerravaColors.secondary,
@@ -311,7 +317,7 @@ class _StatusBody extends StatelessWidget {
             Text(
               body,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: TerravaColors.onSurfaceVariant,
                 height: 1.45,
               ),

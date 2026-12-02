@@ -19,16 +19,39 @@ dependencies:
   flutter_secure_storage: ^10.3.1
   geolocator: ^14.0.2
   google_fonts: ^6.3.2
+  google_sign_in: ^6.3.0
   image_picker: ^1.2.2
   mapbox_maps_flutter: ^2.30.0
+  sign_in_with_apple: ^7.0.1
   socket_io_client: ^3.1.6
+  flutter_dotenv: ^5.2.1
+  url_launcher: ^6.3.2
+  video_player: ^2.10.1
+  visibility_detector: ^0.4.0+2
 
 dev_dependencies:
   auto_route_generator: ^10.2.6
   build_runner: ^2.7.1
+  flutter_launcher_icons: ^0.14.4
   flutter_lints: ^5.0.0
   flutter_test:
     sdk: flutter
 
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/branding/app_icon.png
+  adaptive_icon_background: "#1A4023"
+  adaptive_icon_foreground: assets/branding/app_icon_foreground.png
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: assets/branding/app_icon_foreground.png
+  remove_alpha_ios: true
+  background_color_ios: "#1A4023"
+
 flutter:
   uses-material-design: true
+  assets:
+    - .env
+    - assets/logo_black.png
+    - assets/logo_white.png
+    - assets/logo_colored.png

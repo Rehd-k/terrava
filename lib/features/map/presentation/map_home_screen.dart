@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:auto_route/auto_route.dart';
@@ -8,13 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:terrava/core/config/app_config.dart';
+import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/terrava_search_bar.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
 import 'package:terrava/features/listings/presentation/create/create_listing_entry.dart';
 import 'package:terrava/features/listings/presentation/listing_beacon.dart';
-import 'package:terrava/features/listings/presentation/listing_detail_view.dart';
 import 'package:terrava/features/listings/presentation/listing_formatters.dart';
 import 'package:terrava/features/map/providers/location_provider.dart';
+import 'package:terrava/features/map/providers/map_home_request.dart';
 import 'package:terrava/features/map/providers/map_listings_provider.dart';
 import 'package:terrava/features/saved/presentation/save_listing_button.dart';
 
@@ -33,24 +35,32 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   CameraViewportState? _initialViewport;
   CameraOptions? _initialCamera;
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
   final _sheetController = DraggableScrollableController();
   final _markerCache = <String, Uint8List>{};
   final _annotationListingIds = <String, String>{};
-  bool _sheetExpanded = false;
+  bool _openingListingPage = false;
   bool _hasCenteredOnUser = false;
+  bool _locationPromptDismissed = false;
+  bool _beaconHintDismissed = false;
+  bool _hasOpenedListing = false;
   bool _ignoreNextMapTap = false;
   Timer? _boundsDebounce;
   int _markerGeneration = 0;
 
+  List<MapListingPin>? _pendingCameraPins;
+
   static const _fallback = MapLatLng(5.0377, 7.9128);
   static const _streetZoom = 16.5;
+  static const _discoveryZoom = 12.5;
   static final _animation = MapAnimationOptions(duration: 800);
 
   @override
   void initState() {
     super.initState();
     Future.microtask(() {
-      ref.read(locationControllerProvider.notifier).initialize();
+      ref.read(locationControllerProvider.notifier).prepare();
+      _consumeMapRequest();
     });
   }
 
@@ -59,6 +69,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     _boundsDebounce?.cancel();
     _annotationTapCancelable?.cancel();
     _searchController.dispose();
+    _searchFocus.dispose();
     _sheetController.dispose();
     super.dispose();
   }
@@ -67,6 +78,11 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   Widget build(BuildContext context) {
     final location = ref.watch(locationControllerProvider);
     final discovery = ref.watch(mapDiscoveryControllerProvider);
+
+    ref.listen(mapHomeRequestProvider, (previous, next) {
+      if (next == null || next == previous) return;
+      _consumeMapRequest();
+    });
 
     ref.listen(mapDiscoveryControllerProvider.select((s) => s.pins), (_, pins) {
       final selectedId = ref
@@ -78,6 +94,9 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     ref.listen(
       mapDiscoveryControllerProvider.select((s) => s.selectedListingId),
       (_, id) {
+        if (id != null) {
+          _hasOpenedListing = true;
+        }
         final pins = ref.read(mapDiscoveryControllerProvider).pins;
         _rebuildMarkers(pins, id);
       },
@@ -112,72 +131,25 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       backgroundColor: TerravaColors.mapCanvas,
       body: Stack(
         children: [
-          _buildMap(initialTarget, discovery.mapStyle),
-          if (discovery.selectedListingId != null) ...[
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: _closeSheet,
-                behavior: HitTestBehavior.opaque,
-                child: const ColoredBox(color: Color(0x1A000000)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 72),
-              child: DraggableScrollableSheet(
-                controller: _sheetController,
-                initialChildSize: 0.46,
-                minChildSize: 0.22,
-                maxChildSize: 0.94,
-                snap: true,
-                snapSizes: const [0.46, 0.94],
-                builder: (context, scrollController) {
-                  return NotificationListener<DraggableScrollableNotification>(
-                    onNotification: (notification) {
-                      final expanded = notification.extent > 0.7;
-                      if (expanded != _sheetExpanded && mounted) {
-                        setState(() => _sheetExpanded = expanded);
-                      }
-                      if (notification.extent < 0.30) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _closeSheet();
-                        });
-                      }
-                      return false;
-                    },
-                    child: _PropertyBottomSheet(
-                      discovery: discovery,
-                      expanded: _sheetExpanded,
-                      scrollController: scrollController,
-                      onToggleExpand: () {
-                        if (_sheetExpanded) {
-                          _collapseSheet();
-                        } else {
-                          _expandSheet();
-                        }
-                      },
-                      onClose: _closeSheet,
-                      onContact: () {
-                        final detail = discovery.selectedDetail;
-                        if (detail == null) return;
-                        openListingInquiry(context, ref, detail);
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+          _buildMap(
+            initialTarget,
+            discovery.mapStyle,
+            location.position != null ? _streetZoom : _discoveryZoom,
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _SearchBar(
+                  TerravaSearchBar(
                     controller: _searchController,
+                    focusNode: _searchFocus,
                     onLocate: _recenterToUser,
                     onFilter: _openFilters,
                     onSubmit: _runSearch,
+                    onChanged: _onSearchTextChanged,
+                    onClear: _resetSearch,
                   ),
                   const SizedBox(height: 8),
                   _FilterPills(
@@ -241,6 +213,19 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
               ],
             ),
           ),
+          if (discovery.selectedListingId == null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.paddingOf(context).bottom + 78,
+              child: Center(
+                child: _RoommateButton(
+                  onTap: () => context.router.root.push(
+                    const RoommateListRoute(),
+                  ),
+                ),
+              ),
+            ),
           if (discovery.cameraTarget != null)
             Positioned(
               left: 16,
@@ -255,7 +240,8 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
               child: LinearProgressIndicator(minHeight: 2),
             ),
           if (location.errorMessage != null &&
-              location.permission != LocationPermissionStatus.granted)
+              location.permission != LocationPermissionStatus.granted &&
+              location.permission != LocationPermissionStatus.needsPrompt)
             Positioned(
               left: 16,
               right: 16,
@@ -285,34 +271,154 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
               bottom: 110,
               child: _StatusBanner(message: discovery.searchError!),
             ),
-          if (!discovery.isLoadingPins &&
-              discovery.pins.isEmpty &&
-              discovery.bounds != null &&
-              discovery.pinsError == null &&
-              discovery.searchError == null)
-            const Positioned(
+          if (_showLocationPrompt(location, discovery))
+            Positioned(
               left: 16,
               right: 16,
               bottom: 110,
               child: _StatusBanner(
-                message: 'No approved listings in this map area.',
+                message:
+                    'See listings near you. Terrava opens the map on properties around you.',
+                actionLabel: 'Use my location',
+                onAction: () =>
+                    ref.read(locationControllerProvider.notifier).initialize(),
+                secondaryActionLabel: 'Not now',
+                onSecondaryAction: () =>
+                    setState(() => _locationPromptDismissed = true),
               ),
             ),
+          if (_showEmptyMap(location, discovery))
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 110,
+              child: _StatusBanner(
+                message: _awayFromMarket(discovery.cameraTarget)
+                    ? 'No approved beacons in this view. Search a city, or open Calabar, where listings are live.'
+                    : 'No approved beacons in this view. Search a city, or zoom out. Terrava only shows listings an admin has approved.',
+                actionLabel: 'Search',
+                onAction: _focusSearch,
+                secondaryActionLabel: _awayFromMarket(discovery.cameraTarget)
+                    ? 'Show Calabar'
+                    : 'Zoom out',
+                onSecondaryAction: _awayFromMarket(discovery.cameraTarget)
+                    ? _showMarket
+                    : _zoomOut,
+              ),
+            ),
+          if (_showBeaconHint(location, discovery))
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 110,
+              child: _StatusBanner(
+                message: 'Tap a beacon to open a property.',
+                actionLabel: 'Got it',
+                onAction: () => setState(() => _beaconHintDismissed = true),
+              ),
+            ),
+          if (discovery.selectedListingId != null) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: _closeSheet,
+                behavior: HitTestBehavior.opaque,
+                child: const ColoredBox(color: Color(0x1A000000)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 72),
+              child: DraggableScrollableSheet(
+                controller: _sheetController,
+                initialChildSize: 0.46,
+                minChildSize: 0.22,
+                maxChildSize: 0.94,
+                snap: true,
+                snapSizes: const [0.46, 0.94],
+                builder: (context, scrollController) {
+                  return NotificationListener<DraggableScrollableNotification>(
+                    onNotification: (notification) {
+                      if (notification.extent >= 0.72) {
+                        _openListingPage();
+                      } else if (notification.extent < 0.30) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _closeSheet();
+                        });
+                      }
+                      return false;
+                    },
+                    child: _PropertyBottomSheet(
+                      discovery: discovery,
+                      scrollController: scrollController,
+                      onOpenDetail: _openListingPage,
+                      onClose: _closeSheet,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildMap(MapLatLng initialTarget, TerravaMapStyle mapStyle) {
+  bool _showLocationPrompt(
+    LocationState location,
+    MapDiscoveryState discovery,
+  ) {
+    return !_locationPromptDismissed &&
+        location.permission == LocationPermissionStatus.needsPrompt &&
+        discovery.selectedListingId == null &&
+        discovery.pinsError == null &&
+        discovery.searchError == null &&
+        location.errorMessage == null;
+  }
+
+  bool _showEmptyMap(LocationState location, MapDiscoveryState discovery) {
+    return !_showLocationPrompt(location, discovery) &&
+        location.errorMessage == null &&
+        discovery.selectedListingId == null &&
+        !discovery.isLoadingPins &&
+        discovery.pins.isEmpty &&
+        discovery.bounds != null &&
+        discovery.pinsError == null &&
+        discovery.searchError == null;
+  }
+
+  bool _showBeaconHint(LocationState location, MapDiscoveryState discovery) {
+    return !_hasOpenedListing &&
+        !_beaconHintDismissed &&
+        location.errorMessage == null &&
+        !_showLocationPrompt(location, discovery) &&
+        !_showEmptyMap(location, discovery) &&
+        discovery.selectedListingId == null &&
+        discovery.pins.isNotEmpty &&
+        discovery.pinsError == null &&
+        discovery.searchError == null;
+  }
+
+  bool _awayFromMarket(MapLatLng? target) {
+    if (target == null) return false;
+    return (target.latitude - _fallback.latitude).abs() > 0.15 ||
+        (target.longitude - _fallback.longitude).abs() > 0.15;
+  }
+
+  void _focusSearch() => _searchFocus.requestFocus();
+
+  Widget _buildMap(
+    MapLatLng initialTarget,
+    TerravaMapStyle mapStyle,
+    double openingZoom,
+  ) {
     if (kIsWeb) {
-      return const ColoredBox(
+      return ColoredBox(
         color: TerravaColors.mapCanvas,
         child: Center(child: Text('Maps are available on iOS and Android.')),
       );
     }
 
     if (AppConfig.mapboxAccessToken.isEmpty) {
-      return const ColoredBox(
+      return ColoredBox(
         color: TerravaColors.mapCanvas,
         child: Center(
           child: Padding(
@@ -328,13 +434,13 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
 
     _initialCamera ??= CameraOptions(
       center: _toPoint(initialTarget.latitude, initialTarget.longitude),
-      zoom: _streetZoom,
+      zoom: openingZoom,
       bearing: 0,
       pitch: 0,
     );
     _initialViewport ??= CameraViewportState(
       center: _toPoint(initialTarget.latitude, initialTarget.longitude),
-      zoom: _streetZoom,
+      zoom: openingZoom,
       bearing: 0,
       pitch: 0,
     );
@@ -383,7 +489,6 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
           return;
         }
         ref.read(mapDiscoveryControllerProvider.notifier).clearSelection();
-        if (mounted) setState(() => _sheetExpanded = false);
       }),
       interactionID: 'map-tap-clear-selection',
     );
@@ -413,6 +518,11 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
 
     final discovery = ref.read(mapDiscoveryControllerProvider);
     await _rebuildMarkers(discovery.pins, discovery.selectedListingId);
+    final pending = _pendingCameraPins;
+    if (pending != null && pending.isNotEmpty) {
+      _pendingCameraPins = null;
+      await _framePins(pending);
+    }
     await _publishBounds();
   }
 
@@ -422,7 +532,6 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
         _annotationListingIds[annotation.id] ??
         annotation.customData?['listingId'] as String?;
     if (listingId == null) return;
-    setState(() => _sheetExpanded = false);
     _collapseSheet();
     ref.read(mapDiscoveryControllerProvider.notifier).selectListing(listingId);
   }
@@ -436,22 +545,30 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     );
   }
 
-  Future<void> _expandSheet() async {
-    if (!_sheetController.isAttached) return;
-    await _sheetController.animateTo(
-      0.94,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
+  Future<void> _openListingPage() async {
+    if (_openingListingPage || !mounted) return;
+    final id = ref.read(mapDiscoveryControllerProvider).selectedListingId;
+    if (id == null) return;
+    _openingListingPage = true;
+    final opened = context.router.root.push(ListingDetailRoute(id: id));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _sheetController.isAttached) {
+        _sheetController.jumpTo(0.46);
+      }
+    });
+    await opened;
+    if (mounted && _sheetController.isAttached) {
+      _sheetController.jumpTo(0.46);
+    }
+    _openingListingPage = false;
   }
 
   void _closeSheet() {
-    if (!mounted) return;
+    if (!mounted || _openingListingPage) return;
     if (ref.read(mapDiscoveryControllerProvider).selectedListingId == null) {
       return;
     }
     ref.read(mapDiscoveryControllerProvider.notifier).clearSelection();
-    setState(() => _sheetExpanded = false);
   }
 
   Future<void> _centerCameraOnUser({bool animate = true}) async {
@@ -464,7 +581,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
         position?.latitude ?? _fallback.latitude,
         position?.longitude ?? _fallback.longitude,
       ),
-      zoom: _streetZoom,
+      zoom: position != null ? _streetZoom : _discoveryZoom,
       bearing: 0,
       pitch: 0,
     );
@@ -520,32 +637,77 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     final map = _mapboxMap;
     if (map == null) return;
     final camera = await map.getCameraState();
-    final bounds = await map.coordinateBoundsForCamera(
-      CameraOptions(
-        center: camera.center,
-        padding: camera.padding,
-        zoom: camera.zoom,
-        bearing: camera.bearing,
-        pitch: camera.pitch,
-      ),
-    );
-    final sw = bounds.southwest.coordinates;
-    final ne = bounds.northeast.coordinates;
-    final mapBounds = MapBounds(
-      minLat: math.min(sw.lat.toDouble(), ne.lat.toDouble()),
-      maxLat: math.max(sw.lat.toDouble(), ne.lat.toDouble()),
-      minLng: math.min(sw.lng.toDouble(), ne.lng.toDouble()),
-      maxLng: math.max(sw.lng.toDouble(), ne.lng.toDouble()),
-    );
+    if (!mounted) return;
+    final coords = camera.center.coordinates;
+    final lat = coords.lat.toDouble();
+    final size = MediaQuery.sizeOf(context);
+    final halfScreen = math.max(size.width, size.height) / 2;
     await ref
         .read(mapDiscoveryControllerProvider.notifier)
-        .onBoundsChanged(mapBounds);
+        .onCameraSettled(
+          MapLatLng(lat, coords.lng.toDouble()),
+          radiusM: _visibleRadiusMeters(
+            latitude: lat,
+            zoom: camera.zoom,
+            halfScreenPx: halfScreen * 1.2,
+          ),
+        );
+  }
+
+  double _visibleRadiusMeters({
+    required double latitude,
+    required double zoom,
+    required double halfScreenPx,
+  }) {
+    final metersPerPixel =
+        156543.03392 *
+        math.cos(latitude * math.pi / 180).abs() /
+        math.pow(2, zoom);
+    return (metersPerPixel * halfScreenPx).toDouble();
+  }
+
+  void _onSearchTextChanged(String value) {
+    if (value.trim().isEmpty) {
+      _resetSearch();
+    }
+  }
+
+  void _resetSearch() {
+    final discovery = ref.read(mapDiscoveryControllerProvider);
+    if (discovery.searchQuery.isEmpty && discovery.searchError == null) {
+      return;
+    }
+    ref.read(mapDiscoveryControllerProvider.notifier).clearSearch();
+  }
+
+  Future<void> _zoomOut() async {
+    final map = _mapboxMap;
+    if (map == null) return;
+    final camera = await map.getCameraState();
+    final nextZoom = math.max(10.0, camera.zoom - 2);
+    await map.flyTo(
+      CameraOptions(
+        center: camera.center,
+        zoom: nextZoom,
+        bearing: 0,
+        pitch: 0,
+      ),
+      _animation,
+    );
+  }
+
+  Future<void> _showMarket() async {
+    await _flyTo(
+      lat: _fallback.latitude,
+      lng: _fallback.longitude,
+      zoom: _discoveryZoom,
+    );
   }
 
   Future<void> _recenterToUser() async {
     await ref.read(locationControllerProvider.notifier).initialize();
     final position = ref.read(locationControllerProvider).position;
-    if (position == null) return;
+    if (position == null || _mapboxMap == null) return;
     _hasCenteredOnUser = true;
     await _flyTo(
       lat: position.latitude,
@@ -554,11 +716,37 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     );
   }
 
+  void _consumeMapRequest() {
+    final request = ref.read(mapHomeRequestProvider);
+    if (request == null) return;
+    ref.read(mapHomeRequestProvider.notifier).clear();
+    switch (request.intent) {
+      case MapHomeIntent.search:
+        final query = request.query?.trim() ?? '';
+        _searchController.text = query;
+        _runSearch(query);
+      case MapHomeIntent.locate:
+        _recenterToUser();
+      case MapHomeIntent.filters:
+        _openFilters();
+    }
+  }
+
   Future<void> _runSearch(String query) async {
     final results = await ref
         .read(mapDiscoveryControllerProvider.notifier)
         .search(query);
-    if (results.isEmpty || _mapboxMap == null) return;
+    if (results.isEmpty) return;
+    if (_mapboxMap == null) {
+      _pendingCameraPins = results;
+      return;
+    }
+    await _framePins(results);
+  }
+
+  Future<void> _framePins(List<MapListingPin> results) async {
+    final map = _mapboxMap;
+    if (map == null || results.isEmpty) return;
 
     if (results.length == 1) {
       await _flyTo(
@@ -580,7 +768,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       maxLng = math.max(maxLng, pin.longitude);
     }
 
-    final camera = await _mapboxMap!.cameraForCoordinateBounds(
+    final camera = await map.cameraForCoordinateBounds(
       CoordinateBounds(
         southwest: _toPoint(minLat, minLng),
         northeast: _toPoint(maxLat, maxLng),
@@ -592,7 +780,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       null,
       null,
     );
-    await _mapboxMap!.flyTo(camera, _animation);
+    await map.flyTo(camera, _animation);
   }
 
   Future<void> _openFilters() async {
@@ -755,125 +943,6 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   }
 }
 
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({
-    required this.controller,
-    required this.onLocate,
-    required this.onFilter,
-    required this.onSubmit,
-  });
-
-  final TextEditingController controller;
-  final VoidCallback onLocate;
-  final VoidCallback onFilter;
-  final ValueChanged<String> onSubmit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: TerravaColors.surfaceContainerLowest.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const Text(
-            'TERRA',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-              fontSize: 15,
-            ),
-          ),
-          Container(
-            width: 4,
-            height: 4,
-            margin: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: const BoxDecoration(
-              color: TerravaColors.outlineVariant,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const Icon(Icons.search, size: 19, color: TerravaColors.outline),
-          const SizedBox(width: 6),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textInputAction: TextInputAction.search,
-              onSubmitted: onSubmit,
-              decoration: const InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                hintText: 'Search parcel, city or sanctuary...',
-                hintStyle: TextStyle(
-                  color: TerravaColors.outline,
-                  fontSize: 13,
-                ),
-              ),
-              style: const TextStyle(fontSize: 13),
-            ),
-          ),
-          _RoundIconButton(
-            icon: Icons.my_location,
-            background: TerravaColors.surfaceContainer,
-            onTap: onLocate,
-          ),
-          const SizedBox(width: 4),
-          _RoundIconButton(
-            icon: Icons.tune,
-            background: TerravaColors.primary,
-            foreground: TerravaColors.onPrimary,
-            onTap: onFilter,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
-    required this.icon,
-    required this.background,
-    this.foreground,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final Color background;
-  final Color? foreground;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: background,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(
-            icon,
-            size: 18,
-            color: foreground ?? TerravaColors.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _FilterPills extends StatelessWidget {
   const _FilterPills({
     required this.active,
@@ -904,7 +973,7 @@ class _FilterPills extends StatelessWidget {
             leading: Container(
               width: 6,
               height: 6,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: TerravaColors.secondaryFixed,
                 shape: BoxShape.circle,
               ),
@@ -995,6 +1064,48 @@ class _Pill extends StatelessWidget {
   }
 }
 
+class _RoommateButton extends StatelessWidget {
+  const _RoommateButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: TerravaColors.surfaceContainerLowest,
+      elevation: 4,
+      shadowColor: const Color(0x33000000),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.group_outlined,
+                size: 18,
+                color: TerravaColors.onSurface,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Roommates',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: TerravaColors.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HudButton extends StatelessWidget {
   const _HudButton({required this.icon, this.onTap, this.color});
 
@@ -1044,7 +1155,7 @@ class _CoordinateChip extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: TerravaColors.secondaryFixedDim,
               shape: BoxShape.circle,
             ),
@@ -1052,7 +1163,7 @@ class _CoordinateChip extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             '$lat°$ns, $lng°$ew',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: TerravaColors.onSurfaceVariant,
@@ -1066,27 +1177,48 @@ class _CoordinateChip extends StatelessWidget {
 }
 
 class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.message, this.actionLabel, this.onAction});
+  const _StatusBanner({
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
+  });
 
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
+    final actions = <Widget>[
+      if (secondaryActionLabel != null && onSecondaryAction != null)
+        TextButton(
+          onPressed: onSecondaryAction,
+          child: Text(secondaryActionLabel!),
+        ),
+      if (actionLabel != null && onAction != null)
+        TextButton(onPressed: onAction, child: Text(actionLabel!)),
+    ];
+
     return Material(
       elevation: 3,
       borderRadius: BorderRadius.circular(16),
       color: TerravaColors.surfaceContainerLowest,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
               child: Text(message, style: const TextStyle(fontSize: 13)),
             ),
-            if (actionLabel != null && onAction != null)
-              TextButton(onPressed: onAction, child: Text(actionLabel!)),
+            if (actions.isNotEmpty)
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
           ],
         ),
       ),
@@ -1097,19 +1229,15 @@ class _StatusBanner extends StatelessWidget {
 class _PropertyBottomSheet extends StatelessWidget {
   const _PropertyBottomSheet({
     required this.discovery,
-    required this.expanded,
     required this.scrollController,
-    required this.onToggleExpand,
+    required this.onOpenDetail,
     required this.onClose,
-    required this.onContact,
   });
 
   final MapDiscoveryState discovery;
-  final bool expanded;
   final ScrollController scrollController;
-  final VoidCallback onToggleExpand;
+  final VoidCallback onOpenDetail;
   final VoidCallback onClose;
-  final VoidCallback onContact;
 
   @override
   Widget build(BuildContext context) {
@@ -1125,8 +1253,7 @@ class _PropertyBottomSheet extends StatelessWidget {
 
     final header = _SheetHeader(
       category: category,
-      expanded: expanded,
-      onToggleExpand: onToggleExpand,
+      onOpenDetail: onOpenDetail,
       onClose: onClose,
     );
 
@@ -1135,52 +1262,36 @@ class _PropertyBottomSheet extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       clipBehavior: Clip.antiAlias,
       elevation: 12,
-      child: Column(
-        children: [
-          Expanded(
-            child: discovery.isLoadingDetail
-                ? ListView(
-                    controller: scrollController,
-                    children: [
-                      header,
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    ],
-                  )
-                : discovery.detailError != null
-                ? ListView(
-                    controller: scrollController,
-                    children: [
-                      header,
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Text(discovery.detailError!),
-                      ),
-                    ],
-                  )
-                : detail != null && expanded
-                ? ListingDetailView(
-                    listing: detail,
-                    scrollController: scrollController,
-                    showChrome: false,
-                    header: header,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  )
-                : ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    children: [
-                      header,
-                      if (detail != null) _CompactListingCard(detail: detail),
-                    ],
-                  ),
-          ),
-          if (expanded && detail != null)
-            ListingContactBar(listing: detail, onContact: onContact),
-        ],
-      ),
+      child: discovery.isLoadingDetail
+          ? ListView(
+              controller: scrollController,
+              children: [
+                header,
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ],
+            )
+          : discovery.detailError != null
+          ? ListView(
+              controller: scrollController,
+              children: [
+                header,
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(discovery.detailError!),
+                ),
+              ],
+            )
+          : ListView(
+              controller: scrollController,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                header,
+                if (detail != null) _CompactListingCard(detail: detail),
+              ],
+            ),
     );
   }
 }
@@ -1188,14 +1299,12 @@ class _PropertyBottomSheet extends StatelessWidget {
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader({
     required this.category,
-    required this.expanded,
-    required this.onToggleExpand,
+    required this.onOpenDetail,
     required this.onClose,
   });
 
   final String category;
-  final bool expanded;
-  final VoidCallback onToggleExpand;
+  final VoidCallback onOpenDetail;
   final VoidCallback onClose;
 
   @override
@@ -1218,7 +1327,7 @@ class _SheetHeader extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: TerravaColors.secondary,
                   shape: BoxShape.circle,
                 ),
@@ -1227,7 +1336,7 @@ class _SheetHeader extends StatelessWidget {
               Expanded(
                 child: Text(
                   category.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: TerravaColors.secondary,
                     fontWeight: FontWeight.w800,
                     fontSize: 11,
@@ -1236,14 +1345,11 @@ class _SheetHeader extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: onToggleExpand,
-                child: Row(
+                onPressed: onOpenDetail,
+                child: const Row(
                   children: [
-                    Text(expanded ? 'Less' : 'Details'),
-                    Icon(
-                      expanded ? Icons.expand_more : Icons.expand_less,
-                      size: 18,
-                    ),
+                    Text('Details'),
+                    Icon(Icons.expand_less, size: 18),
                   ],
                 ),
               ),
@@ -1351,7 +1457,7 @@ class _CompactListingCard extends StatelessWidget {
                                   detail.property.city,
                                   detail.property.state,
                                 ].whereType<String>().join(', '),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: TerravaColors.secondaryFixed,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,

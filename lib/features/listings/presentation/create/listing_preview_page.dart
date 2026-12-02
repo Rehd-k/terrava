@@ -43,7 +43,7 @@ class _ListingPreviewPageState extends ConsumerState<ListingPreviewPage> {
       body: Stack(
         children: [
           if (kIsWeb)
-            const ColoredBox(
+            ColoredBox(
               color: TerravaColors.mapCanvas,
               child: Center(
                 child: Text('Maps are available on iOS and Android.'),
@@ -139,7 +139,7 @@ class _ListingPreviewPageState extends ConsumerState<ListingPreviewPage> {
                         children: [
                           Text(
                             '${transactionLabel(draft.transactionType)} · ${propertyTypeLabel(draft.propertyType)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: TerravaColors.secondary,
                               fontWeight: FontWeight.w700,
                               fontSize: 12,
@@ -156,10 +156,12 @@ class _ListingPreviewPageState extends ConsumerState<ListingPreviewPage> {
                             const SizedBox(height: 2),
                             Text(
                               [
+                                if (draft.unitLabel?.trim().isNotEmpty == true)
+                                  'Unit ${draft.unitLabel!.trim()}',
                                 draft.address,
                                 draft.city,
                               ].whereType<String>().join(', '),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: TerravaColors.onSurfaceVariant,
                               ),
                             ),

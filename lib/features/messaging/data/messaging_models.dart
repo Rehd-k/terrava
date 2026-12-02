@@ -40,7 +40,7 @@ class ConversationListing {
     return ConversationListing(
       id: json['id'] as String,
       title: json['title'] as String,
-      transactionType: json['transactionType'] as String,
+      transactionType: json['transactionType'] as String? ?? '',
       city: json['city'] as String?,
       thumbnailUrl: json['thumbnailUrl'] as String?,
     );
@@ -73,10 +73,48 @@ class ChatMessage {
   }
 }
 
+class RoommateThreadContext {
+  const RoommateThreadContext({
+    required this.available,
+    this.role,
+    this.area,
+    this.radiusKm,
+    this.monthlyAmount,
+    this.moveInMonth,
+    this.listing,
+  });
+
+  final bool available;
+  final String? role;
+  final String? area;
+  final int? radiusKm;
+  final int? monthlyAmount;
+  final String? moveInMonth;
+  final ConversationListing? listing;
+
+  factory RoommateThreadContext.fromJson(Map<String, dynamic> json) {
+    return RoommateThreadContext(
+      available: json['available'] as bool? ?? false,
+      role: json['role'] as String?,
+      area: json['area'] as String?,
+      radiusKm: (json['radiusKm'] as num?)?.toInt(),
+      monthlyAmount: (json['monthlyAmount'] as num?)?.toInt(),
+      moveInMonth: json['moveInMonth'] as String?,
+      listing: json['listing'] == null
+          ? null
+          : ConversationListing.fromJson(
+              json['listing'] as Map<String, dynamic>,
+            ),
+    );
+  }
+}
+
 class ConversationSummary {
   const ConversationSummary({
     required this.id,
-    required this.listing,
+    this.kind = 'LISTING',
+    this.listing,
+    this.roommate,
     required this.otherUser,
     this.lastMessage,
     required this.unreadCount,
@@ -85,19 +123,31 @@ class ConversationSummary {
   });
 
   final String id;
-  final ConversationListing listing;
+  final String kind;
+  final ConversationListing? listing;
+  final RoommateThreadContext? roommate;
   final ConversationUser otherUser;
   final ChatMessage? lastMessage;
   final int unreadCount;
   final DateTime createdAt;
   final DateTime? lastMessageAt;
 
+  bool get isRoommate => kind == 'ROOMMATE';
+
   factory ConversationSummary.fromJson(Map<String, dynamic> json) {
     return ConversationSummary(
       id: json['id'] as String,
-      listing: ConversationListing.fromJson(
-        json['listing'] as Map<String, dynamic>,
-      ),
+      kind: json['kind'] as String? ?? 'LISTING',
+      listing: json['listing'] == null
+          ? null
+          : ConversationListing.fromJson(
+              json['listing'] as Map<String, dynamic>,
+            ),
+      roommate: json['roommate'] == null
+          ? null
+          : RoommateThreadContext.fromJson(
+              json['roommate'] as Map<String, dynamic>,
+            ),
       otherUser: ConversationUser.fromJson(
         json['otherUser'] as Map<String, dynamic>,
       ),
@@ -116,10 +166,13 @@ class ConversationSummary {
     ChatMessage? lastMessage,
     int? unreadCount,
     DateTime? lastMessageAt,
+    RoommateThreadContext? roommate,
   }) {
     return ConversationSummary(
       id: id,
+      kind: kind,
       listing: listing,
+      roommate: roommate ?? this.roommate,
       otherUser: otherUser,
       lastMessage: lastMessage ?? this.lastMessage,
       unreadCount: unreadCount ?? this.unreadCount,

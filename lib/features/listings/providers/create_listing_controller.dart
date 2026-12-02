@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:terrava/core/network/api_exception.dart';
 import 'package:terrava/features/listings/data/geocoding_repository.dart';
+import 'package:terrava/core/settings/app_settings.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
+import 'package:terrava/features/listings/data/property_features.dart';
 import 'package:terrava/features/listings/data/listings_repository.dart';
 import 'package:terrava/features/listings/data/media_repository.dart';
+import 'package:terrava/features/listings/data/nearby_listing.dart';
+import 'package:terrava/features/listings/data/presence_attestation.dart';
 
 class DraftPhoto {
   const DraftPhoto({
@@ -57,6 +61,7 @@ class CreateListingState {
     this.latitude,
     this.longitude,
     this.address,
+    this.unitLabel,
     this.city,
     this.state,
     this.country,
@@ -72,6 +77,7 @@ class CreateListingState {
     this.listedBy = 'OWNER',
     this.currency = 'NGN',
     this.description = '',
+    this.amenities = const [],
     this.title,
     this.listingId,
     this.propertyId,
@@ -79,6 +85,7 @@ class CreateListingState {
     this.saving = false,
     this.submitting = false,
     this.loadingExisting = false,
+    this.acknowledgeNearbyConflict = false,
     this.error,
   });
 
@@ -88,6 +95,7 @@ class CreateListingState {
   final double? latitude;
   final double? longitude;
   final String? address;
+  final String? unitLabel;
   final String? city;
   final String? state;
   final String? country;
@@ -103,6 +111,7 @@ class CreateListingState {
   final String listedBy;
   final String currency;
   final String description;
+  final List<String> amenities;
   final String? title;
   final String? listingId;
   final String? propertyId;
@@ -110,15 +119,19 @@ class CreateListingState {
   final bool saving;
   final bool submitting;
   final bool loadingExisting;
+  final bool acknowledgeNearbyConflict;
   final String? error;
 
   bool get hasPin => latitude != null && longitude != null;
   bool get isLand => propertyType == 'LAND';
+  bool get needsUnit => propertyType == 'APARTMENT' || propertyType == 'ROOM';
   bool get isRental => transactionType == 'RENT' || transactionType == 'LEASE';
   String get pricePeriod => isRental ? 'PER_YEAR' : 'ONE_OFF';
   bool get canContinueStep1 =>
       propertyType.isNotEmpty && transactionType.isNotEmpty;
-  bool get canContinueStep2 => hasPin;
+  bool get canContinueStep2 =>
+      hasPin &&
+      (!needsUnit || (unitLabel != null && unitLabel!.trim().isNotEmpty));
   bool get hasCoverPhoto =>
       photos.any((p) => p.url != null || p.localPath != null);
   bool get canSubmit =>
@@ -134,6 +147,7 @@ class CreateListingState {
     double? latitude,
     double? longitude,
     String? address,
+    String? unitLabel,
     String? city,
     String? state,
     String? country,
@@ -149,6 +163,7 @@ class CreateListingState {
     String? listedBy,
     String? currency,
     String? description,
+    List<String>? amenities,
     String? title,
     String? listingId,
     String? propertyId,
@@ -156,6 +171,7 @@ class CreateListingState {
     bool? saving,
     bool? submitting,
     bool? loadingExisting,
+    bool? acknowledgeNearbyConflict,
     String? error,
     bool clearError = false,
     bool clearTitle = false,
@@ -167,6 +183,7 @@ class CreateListingState {
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       address: address ?? this.address,
+      unitLabel: unitLabel ?? this.unitLabel,
       city: city ?? this.city,
       state: state ?? this.state,
       country: country ?? this.country,
@@ -182,6 +199,7 @@ class CreateListingState {
       listedBy: listedBy ?? this.listedBy,
       currency: currency ?? this.currency,
       description: description ?? this.description,
+      amenities: amenities ?? this.amenities,
       title: clearTitle ? null : (title ?? this.title),
       listingId: listingId ?? this.listingId,
       propertyId: propertyId ?? this.propertyId,
@@ -189,11 +207,13 @@ class CreateListingState {
       saving: saving ?? this.saving,
       submitting: submitting ?? this.submitting,
       loadingExisting: loadingExisting ?? this.loadingExisting,
+      acknowledgeNearbyConflict:
+          acknowledgeNearbyConflict ?? this.acknowledgeNearbyConflict,
       error: clearError ? null : (error ?? this.error),
     );
   }
 
-  Map<String, dynamic> toWriteBody() {
+  Map<String, dynamic> toWriteBody({PresenceAttestation? presence}) {
     return {
       'type': propertyType,
       'transactionType': transactionType,
@@ -207,7 +227,9 @@ class CreateListingState {
       'currency': currency,
       if (title != null && title!.trim().isNotEmpty) 'title': title!.trim(),
       if (description.trim().isNotEmpty) 'description': description.trim(),
+      'amenities': amenities,
       if (address != null) 'address': address,
+      'unitLabel': needsUnit ? (unitLabel?.trim() ?? '') : '',
       if (city != null) 'city': city,
       if (state != null) 'state': state,
       if (country != null) 'country': country,
@@ -215,13 +237,20 @@ class CreateListingState {
       if (landSize != null) 'landSize': landSize,
       'bedrooms': isLand ? null : bedrooms,
       'bathrooms': isLand ? null : bathrooms,
+      if (presence != null) 'presence': presence.toJson(),
+      if (acknowledgeNearbyConflict) 'acknowledgeNearbyConflict': true,
     };
   }
 }
 
 class CreateListingNotifier extends Notifier<CreateListingState> {
   @override
-  CreateListingState build() => const CreateListingState();
+  CreateListingState build() {
+    return CreateListingState(currency: ref.read(appSettingsProvider).currency);
+  }
+
+  /// Shown when a save hits a nearby listing. Returns true if the user confirms.
+  Future<bool> Function(List<NearbyListing> nearby)? confirmNearby;
 
   ListingsRepository get _listings => ref.read(listingsRepositoryProvider);
   MediaRepository get _media => ref.read(mediaRepositoryProvider);
@@ -232,7 +261,11 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
   }
 
   void setPropertyType(String type) {
-    state = state.copyWith(propertyType: type, clearError: true);
+    state = state.copyWith(
+      propertyType: type,
+      acknowledgeNearbyConflict: false,
+      clearError: true,
+    );
   }
 
   void setTransactionType(String type) {
@@ -240,7 +273,15 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
   }
 
   void setPin(double latitude, double longitude) {
-    state = state.copyWith(latitude: latitude, longitude: longitude);
+    state = state.copyWith(
+      latitude: latitude,
+      longitude: longitude,
+      acknowledgeNearbyConflict: false,
+    );
+  }
+
+  void setUnitLabel(String value) {
+    state = state.copyWith(unitLabel: value, acknowledgeNearbyConflict: false);
   }
 
   void setEditingAddress(bool value) {
@@ -297,8 +338,31 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
     state = state.copyWith(description: value);
   }
 
+  void toggleAmenity(String id) {
+    final canonical = resolveFeature(id).id;
+    final next = [...state.amenities];
+    final index = next.indexWhere(
+      (raw) => resolveFeature(raw).id == canonical,
+    );
+    if (index >= 0) {
+      next.removeAt(index);
+      state = state.copyWith(amenities: next, clearError: true);
+      return;
+    }
+    if (next.length >= 40) {
+      state = state.copyWith(error: 'You can add up to 40 features.');
+      return;
+    }
+    next.add(canonical);
+    state = state.copyWith(amenities: next, clearError: true);
+  }
+
   Future<void> reverseGeocode(double latitude, double longitude) async {
-    state = state.copyWith(latitude: latitude, longitude: longitude);
+    state = state.copyWith(
+      latitude: latitude,
+      longitude: longitude,
+      acknowledgeNearbyConflict: false,
+    );
     final result = await _geocode.reverse(
       latitude: latitude,
       longitude: longitude,
@@ -331,6 +395,7 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
         latitude: listing.property.latitude,
         longitude: listing.property.longitude,
         address: listing.property.address,
+        unitLabel: listing.property.unitLabel,
         city: listing.property.city,
         state: listing.property.state,
         country: listing.property.country,
@@ -344,6 +409,7 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
         listedBy: listing.listedBy,
         currency: listing.currency,
         description: listing.description ?? listing.property.description ?? '',
+        amenities: listing.property.amenities,
         title: listing.title,
         listingId: listing.id,
         propertyId: listing.property.id,
@@ -367,17 +433,75 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
     }
   }
 
-  Future<bool> persistDraft() async {
+  Future<PresenceAttestation?> _requireOnSitePresence() async {
+    final lat = state.latitude;
+    final lng = state.longitude;
+    if (lat == null || lng == null) {
+      state = state.copyWith(error: 'Drop a pin on the map first.');
+      return null;
+    }
+
+    try {
+      final presence = await capturePresenceAttestation();
+      if (presence == null) {
+        state = state.copyWith(
+          error: 'Enable location so we can confirm you are at the property.',
+        );
+        return null;
+      }
+
+      final error = presenceError(
+        propertyLat: lat,
+        propertyLng: lng,
+        deviceLat: presence.latitude,
+        deviceLng: presence.longitude,
+        accuracyMeters: presence.accuracyMeters,
+      );
+      if (error != null) {
+        state = state.copyWith(error: error);
+        return null;
+      }
+      return presence;
+    } catch (_) {
+      state = state.copyWith(
+        error: 'Unable to read your location. Try again outdoors.',
+      );
+      return null;
+    }
+  }
+
+  Future<bool> persistDraft({
+    bool requirePresence = false,
+    bool acknowledgeNearbyConflict = false,
+  }) async {
     if (!state.hasPin) return false;
-    state = state.copyWith(saving: true, clearError: true);
+    if (state.needsUnit &&
+        (state.unitLabel == null || state.unitLabel!.trim().isEmpty)) {
+      state = state.copyWith(error: 'Enter the flat or room number.');
+      return false;
+    }
+
+    PresenceAttestation? presence;
+    if (requirePresence || state.listingId == null) {
+      presence = await _requireOnSitePresence();
+      if (presence == null) return false;
+    }
+
+    state = state.copyWith(
+      saving: true,
+      clearError: true,
+      acknowledgeNearbyConflict: acknowledgeNearbyConflict ? true : null,
+    );
     try {
       final ListingDetail saved;
       if (state.listingId == null) {
-        saved = await _listings.createListing(state.toWriteBody());
+        saved = await _listings.createListing(
+          state.toWriteBody(presence: presence),
+        );
       } else {
         saved = await _listings.updateListing(
           state.listingId!,
-          state.toWriteBody(),
+          state.toWriteBody(presence: presence),
         );
       }
       state = state.copyWith(
@@ -389,6 +513,15 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
       await _uploadPendingPhotos();
       return true;
     } catch (error) {
+      if (error is NearbyListingException && !acknowledgeNearbyConflict) {
+        state = state.copyWith(saving: false, clearError: true);
+        final confirmed = await confirmNearby?.call(error.nearby) ?? false;
+        if (!confirmed) return false;
+        return persistDraft(
+          requirePresence: requirePresence,
+          acknowledgeNearbyConflict: true,
+        );
+      }
       state = state.copyWith(
         saving: false,
         error: error is ApiException ? error.message : 'Could not save draft.',
@@ -404,11 +537,16 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
       return true;
     }
     if (state.step == 1) {
-      if (!state.canContinueStep2) {
+      if (!state.hasPin) {
         state = state.copyWith(error: 'Drop a pin on the map first.');
         return false;
       }
-      final saved = await persistDraft();
+      if (state.needsUnit &&
+          (state.unitLabel == null || state.unitLabel!.trim().isEmpty)) {
+        state = state.copyWith(error: 'Enter the flat or room number.');
+        return false;
+      }
+      final saved = await persistDraft(requirePresence: true);
       if (!saved) return false;
       setStep(2);
       return true;
@@ -426,9 +564,16 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
   }
 
   Future<void> pickPhotos() async {
+    final presence = await _requireOnSitePresence();
+    if (presence == null) return;
+
     final picker = ImagePicker();
-    final files = await picker.pickMultiImage(imageQuality: 92);
-    if (files.isEmpty) return;
+    final file = await picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: 92,
+      preferredCameraDevice: CameraDevice.rear,
+    );
+    if (file == null) return;
 
     final remaining = 20 - state.photos.length;
     if (remaining <= 0) {
@@ -436,18 +581,13 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
       return;
     }
 
-    final additions = <DraftPhoto>[];
-    for (var i = 0; i < files.length && i < remaining; i++) {
-      additions.add(
-        DraftPhoto(
-          key: '${DateTime.now().microsecondsSinceEpoch}-$i',
-          localPath: files[i].path,
-          sortOrder: state.photos.length + i,
-          uploading: state.listingId != null,
-        ),
-      );
-    }
-    state = state.copyWith(photos: [...state.photos, ...additions]);
+    final addition = DraftPhoto(
+      key: '${DateTime.now().microsecondsSinceEpoch}',
+      localPath: file.path,
+      sortOrder: state.photos.length,
+      uploading: state.listingId != null,
+    );
+    state = state.copyWith(photos: [...state.photos, addition]);
     if (state.listingId != null) {
       await _uploadPendingPhotos();
     }
@@ -481,8 +621,11 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
   }
 
   Future<bool> submit() async {
+    final presence = await _requireOnSitePresence();
+    if (presence == null) return false;
+
     if (state.listingId == null) {
-      final saved = await persistDraft();
+      final saved = await persistDraft(requirePresence: true);
       if (!saved) return false;
     } else {
       final saved = await persistDraft();
@@ -498,7 +641,7 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
     }
     state = state.copyWith(submitting: true, clearError: true);
     try {
-      await _listings.submitListing(state.listingId!);
+      await _listings.submitListing(state.listingId!, presence: presence);
       state = state.copyWith(submitting: false);
       return true;
     } catch (error) {
@@ -517,7 +660,7 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
     if (listingId == null) return;
 
     for (final photo in [...state.photos]) {
-      if (photo.mediaId != null || photo.localPath == null) continue;
+      if (photo.mediaId != null) continue;
       _setPhoto(photo.key, photo.copyWith(uploading: true, clearError: true));
       try {
         final auth = await _media.fetchAuth();
@@ -525,14 +668,14 @@ class CreateListingNotifier extends Notifier<CreateListingState> {
         try {
           compressed =
               await FlutterImageCompress.compressWithFile(
-                photo.localPath!,
+                photo.localPath ?? '',
                 quality: 82,
                 minWidth: 1600,
                 minHeight: 1600,
               ) ??
-              await XFile(photo.localPath!).readAsBytes();
+              await XFile(photo.localPath ?? '').readAsBytes();
         } catch (_) {
-          compressed = await XFile(photo.localPath!).readAsBytes();
+          compressed = await XFile(photo.localPath ?? '').readAsBytes();
         }
         final uploaded = await _media.uploadToImageKit(
           bytes: compressed,

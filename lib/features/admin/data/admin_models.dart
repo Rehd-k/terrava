@@ -6,6 +6,7 @@ class AdminStats {
     required this.pendingListings,
     required this.liveListings,
     required this.suspendedListings,
+    this.reportedRoommates = 0,
   });
 
   final int pendingUsers;
@@ -14,6 +15,7 @@ class AdminStats {
   final int pendingListings;
   final int liveListings;
   final int suspendedListings;
+  final int reportedRoommates;
 
   factory AdminStats.fromJson(Map<String, dynamic> json) {
     return AdminStats(
@@ -23,6 +25,7 @@ class AdminStats {
       pendingListings: json['pendingListings'] as int? ?? 0,
       liveListings: json['liveListings'] as int? ?? 0,
       suspendedListings: json['suspendedListings'] as int? ?? 0,
+      reportedRoommates: json['reportedRoommates'] as int? ?? 0,
     );
   }
 }
