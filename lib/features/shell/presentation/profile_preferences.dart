@@ -16,7 +16,10 @@ class GuestProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
-      padding: EdgeInsets.only(bottom: bottomInset),
+      padding: EdgeInsets.only(
+        top: MediaQuery.paddingOf(context).top + 24,
+        bottom: bottomInset,
+      ),
       children: [
         _AccountRow(
           onTap: () => context.router.push<bool>(SignInRoute()),
@@ -489,7 +492,7 @@ Terrava uses your account details, saved homes, messages, and the location you c
 
 Your street address on a listing stays private until you approve a tour. Map discovery shows an approximate beacon, not the exact door.
 
-We store photos you upload for a listing, and we record when a signed-in person opens a listing so the lister can see interest. You can sign out at any time. To ask for your account data to be removed, send a note from Send feedback.
+We store photos you upload for a listing, and we record when a signed-in person opens a listing so the lister can see interest. You can sign out at any time. To remove your account and its data, open Profile and tap Delete account.
 ''';
 
 const _termsBody = '''

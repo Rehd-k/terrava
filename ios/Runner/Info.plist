@@ -56,5 +56,18 @@
 		<string>tel</string>
 		<string>https</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.example.terrava</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>terrava</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

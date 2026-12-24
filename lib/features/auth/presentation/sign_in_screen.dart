@@ -264,34 +264,43 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                _SocialButton(
-                  label: 'Continue with Google',
-                  onPressed: _submitting
-                      ? null
-                      : () => _continueWith(google: true),
-                ),
-                const SizedBox(height: 8),
-                _SocialButton(
-                  label: 'Continue with Apple',
-                  onPressed: _submitting
-                      ? null
-                      : () => _continueWith(google: false),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(child: Divider()),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        'or',
-                        style: TextStyle(color: TerravaColors.onSurfaceVariant),
+                if (googleSignInConfigured) ...[
+                  _SocialButton(
+                    label: 'Continue with Google',
+                    onPressed: _submitting
+                        ? null
+                        : () => _continueWith(google: true),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (appleSignInConfigured) ...[
+                  _SocialButton(
+                    label: 'Continue with Apple',
+                    onPressed: _submitting
+                        ? null
+                        : () => _continueWith(google: false),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (googleSignInConfigured || appleSignInConfigured) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'or',
+                          style: TextStyle(
+                            color: TerravaColors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                    ),
-                    Expanded(child: Divider()),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                      Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: TerravaColors.surfaceContainerLowest,

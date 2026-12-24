@@ -32,9 +32,9 @@ class AppConfig {
     if (fromFile.isNotEmpty) return fromFile;
     if (_apiBaseUrlFromEnv.isNotEmpty) return _apiBaseUrlFromEnv;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://192.168.1.180:3000';
+      return 'http://172.24.192.1:3000';
     }
-    return 'http://192.168.1.180:3000';
+    return 'http://172.24.192.1:3000';
   }
 
   /// Mapbox public access token (`pk....`).
@@ -55,4 +55,18 @@ class AppConfig {
 
   /// HTTPS callback registered on the Apple Services ID.
   static String get appleRedirectUri => _file('APPLE_REDIRECT_URI');
+
+  /// Public share / deep-link base used for property links (terrava_web).
+  static String get shareBaseUrl {
+    final fromFile = _file('SHARE_BASE_URL');
+    if (fromFile.isNotEmpty) return fromFile.replaceAll(RegExp(r'/$'), '');
+    return 'http://172.24.192.1:3000';
+  }
+
+  static String shareUrlForListing(String listingId) =>
+      '$shareBaseUrl/l/$listingId';
+
+  static String get iosAppStoreUrl => _file('IOS_APP_STORE_URL');
+
+  static String get androidPlayStoreUrl => _file('ANDROID_PLAY_STORE_URL');
 }

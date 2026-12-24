@@ -1,12 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:terrava/features/admin/presentation/admin_home_content_screen.dart';
-import 'package:terrava/features/admin/presentation/admin_home_screen.dart';
-import 'package:terrava/features/admin/presentation/admin_listing_review_screen.dart';
-import 'package:terrava/features/admin/presentation/admin_listings_screen.dart';
-import 'package:terrava/features/admin/presentation/admin_roommate_reports_screen.dart';
-import 'package:terrava/features/admin/presentation/admin_user_detail_screen.dart';
-import 'package:terrava/features/admin/presentation/admin_users_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/features/auth/presentation/forgot_password_screen.dart';
 import 'package:terrava/features/auth/presentation/sign_in_screen.dart';
 import 'package:terrava/features/home/presentation/agent_profile_screen.dart';
@@ -25,8 +19,12 @@ import 'package:terrava/features/roommates/presentation/roommate_profile_screen.
 import 'package:terrava/features/shell/presentation/main_shell_screen.dart';
 import 'package:terrava/features/shell/presentation/profile_screen.dart';
 import 'package:terrava/features/shell/presentation/saved_screen.dart';
+import 'package:terrava/features/social_hub/presentation/social_composer_screen.dart';
+import 'package:terrava/features/social_hub/presentation/social_hub_screen.dart';
 
 part 'app_router.gr.dart';
+
+final appRouterProvider = Provider<AppRouter>((ref) => AppRouter());
 
 @AutoRouterConfig(replaceInRouteName: 'Screen,Route')
 class AppRouter extends RootStackRouter {
@@ -54,16 +52,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: ForgotPasswordRoute.page),
     AutoRoute(page: MyListingsRoute.page),
     AutoRoute(page: CreateListingRoute.page, path: '/list-property'),
-    AutoRoute(page: AdminHomeRoute.page, path: '/admin'),
-    AutoRoute(page: AdminHomeContentRoute.page, path: '/admin/home'),
-    AutoRoute(page: AdminUsersRoute.page, path: '/admin/users'),
-    AutoRoute(page: AdminUserDetailRoute.page, path: '/admin/users/:id'),
-    AutoRoute(page: AdminListingsRoute.page, path: '/admin/listings'),
-    AutoRoute(page: AdminListingReviewRoute.page, path: '/admin/listings/:id'),
-    AutoRoute(page: AdminRoommateReportsRoute.page, path: '/admin/roommates'),
-    AutoRoute(
-      page: AdminRoommateReportRoute.page,
-      path: '/admin/roommates/:userId',
-    ),
+    AutoRoute(page: SocialHubRoute.page, path: '/social-hub'),
+    AutoRoute(page: SocialComposerRoute.page, path: '/social-hub/compose'),
   ];
 }

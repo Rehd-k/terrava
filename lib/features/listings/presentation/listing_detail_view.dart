@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:terrava/core/config/app_config.dart';
 import 'package:terrava/core/network/api_exception.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
@@ -245,7 +246,8 @@ class _ListingDetailViewState extends ConsumerState<ListingDetailView> {
   }
 }
 
-void shareListing(BuildContext context, ListingDetail listing) async {
+Future<void> shareListing(BuildContext context, ListingDetail listing) async {
+  final shareUrl = AppConfig.shareUrlForListing(listing.id);
   final address = [
     if (listing.property.unitLabel?.trim().isNotEmpty == true)
       'Unit ${listing.property.unitLabel!.trim()}',
@@ -253,12 +255,49 @@ void shareListing(BuildContext context, ListingDetail listing) async {
     listing.property.city,
     listing.property.state,
   ].whereType<String>().where((e) => e.isNotEmpty).join(', ');
-  await Clipboard.setData(ClipboardData(text: '${listing.title}\n$address'));
-  if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Listing copied to clipboard')),
-    );
-  }
+
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.link),
+              title: const Text('Copy listing link'),
+              subtitle: Text(shareUrl),
+              onTap: () async {
+                await Clipboard.setData(
+                  ClipboardData(text: '${listing.title}\n$address\n$shareUrl'),
+                );
+                if (sheetContext.mounted) Navigator.pop(sheetContext);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Listing link copied to clipboard'),
+                    ),
+                  );
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.campaign_outlined),
+              title: const Text('Publish to Social Hub'),
+              subtitle: const Text('Facebook, Instagram, TikTok'),
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                await context.router.push(
+                  SocialComposerRoute(listingId: listing.id),
+                );
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class ListingContactBar extends StatelessWidget {

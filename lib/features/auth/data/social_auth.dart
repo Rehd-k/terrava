@@ -20,6 +20,14 @@ class SocialAuthException implements Exception {
   String toString() => message;
 }
 
+bool get googleSignInConfigured => AppConfig.googleWebClientId.isNotEmpty;
+
+bool get appleSignInConfigured =>
+    Platform.isIOS ||
+    Platform.isMacOS ||
+    (AppConfig.appleServiceId.isNotEmpty &&
+        AppConfig.appleRedirectUri.isNotEmpty);
+
 Future<SocialCredential> signInWithGoogle() async {
   final serverClientId = AppConfig.googleWebClientId;
   if (serverClientId.isEmpty) {

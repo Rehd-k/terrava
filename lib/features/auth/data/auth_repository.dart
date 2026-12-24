@@ -134,6 +134,15 @@ class AuthRepository {
 
   Future<void> logout() => _tokenStorage.clear();
 
+  Future<void> deleteAccount() async {
+    try {
+      await _dio.delete<void>('/users/me');
+      await _tokenStorage.clear();
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
   Future<AuthUser> updateMe({
     String? name,
     String? phone,

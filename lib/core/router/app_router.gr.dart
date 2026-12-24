@@ -11,277 +11,6 @@
 part of 'app_router.dart';
 
 /// generated route for
-/// [AdminHomeContentScreen]
-class AdminHomeContentRoute extends PageRouteInfo<void> {
-  const AdminHomeContentRoute({List<PageRouteInfo>? children})
-    : super(AdminHomeContentRoute.name, initialChildren: children);
-
-  static const String name = 'AdminHomeContentRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const AdminHomeContentScreen();
-    },
-  );
-}
-
-/// generated route for
-/// [AdminHomeScreen]
-class AdminHomeRoute extends PageRouteInfo<void> {
-  const AdminHomeRoute({List<PageRouteInfo>? children})
-    : super(AdminHomeRoute.name, initialChildren: children);
-
-  static const String name = 'AdminHomeRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const AdminHomeScreen();
-    },
-  );
-}
-
-/// generated route for
-/// [AdminListingReviewScreen]
-class AdminListingReviewRoute
-    extends PageRouteInfo<AdminListingReviewRouteArgs> {
-  AdminListingReviewRoute({
-    Key? key,
-    required String id,
-    List<PageRouteInfo>? children,
-  }) : super(
-         AdminListingReviewRoute.name,
-         args: AdminListingReviewRouteArgs(key: key, id: id),
-         rawPathParams: {'id': id},
-         initialChildren: children,
-       );
-
-  static const String name = 'AdminListingReviewRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      final pathParams = data.inheritedPathParams;
-      final args = data.argsAs<AdminListingReviewRouteArgs>(
-        orElse: () =>
-            AdminListingReviewRouteArgs(id: pathParams.getString('id')),
-      );
-      return AdminListingReviewScreen(key: args.key, id: args.id);
-    },
-  );
-}
-
-class AdminListingReviewRouteArgs {
-  const AdminListingReviewRouteArgs({this.key, required this.id});
-
-  final Key? key;
-
-  final String id;
-
-  @override
-  String toString() {
-    return 'AdminListingReviewRouteArgs{key: $key, id: $id}';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! AdminListingReviewRouteArgs) return false;
-    return key == other.key && id == other.id;
-  }
-
-  @override
-  int get hashCode => key.hashCode ^ id.hashCode;
-}
-
-/// generated route for
-/// [AdminListingsScreen]
-class AdminListingsRoute extends PageRouteInfo<AdminListingsRouteArgs> {
-  AdminListingsRoute({Key? key, String? status, List<PageRouteInfo>? children})
-    : super(
-        AdminListingsRoute.name,
-        args: AdminListingsRouteArgs(key: key, status: status),
-        rawQueryParams: {'status': status},
-        initialChildren: children,
-      );
-
-  static const String name = 'AdminListingsRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      final queryParams = data.queryParams;
-      final args = data.argsAs<AdminListingsRouteArgs>(
-        orElse: () =>
-            AdminListingsRouteArgs(status: queryParams.optString('status')),
-      );
-      return AdminListingsScreen(key: args.key, status: args.status);
-    },
-  );
-}
-
-class AdminListingsRouteArgs {
-  const AdminListingsRouteArgs({this.key, this.status});
-
-  final Key? key;
-
-  final String? status;
-
-  @override
-  String toString() {
-    return 'AdminListingsRouteArgs{key: $key, status: $status}';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! AdminListingsRouteArgs) return false;
-    return key == other.key && status == other.status;
-  }
-
-  @override
-  int get hashCode => key.hashCode ^ status.hashCode;
-}
-
-/// generated route for
-/// [AdminRoommateReportScreen]
-class AdminRoommateReportRoute
-    extends PageRouteInfo<AdminRoommateReportRouteArgs> {
-  AdminRoommateReportRoute({
-    Key? key,
-    required String userId,
-    List<PageRouteInfo>? children,
-  }) : super(
-         AdminRoommateReportRoute.name,
-         args: AdminRoommateReportRouteArgs(key: key, userId: userId),
-         rawPathParams: {'userId': userId},
-         initialChildren: children,
-       );
-
-  static const String name = 'AdminRoommateReportRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      final pathParams = data.inheritedPathParams;
-      final args = data.argsAs<AdminRoommateReportRouteArgs>(
-        orElse: () => AdminRoommateReportRouteArgs(
-          userId: pathParams.getString('userId'),
-        ),
-      );
-      return AdminRoommateReportScreen(key: args.key, userId: args.userId);
-    },
-  );
-}
-
-class AdminRoommateReportRouteArgs {
-  const AdminRoommateReportRouteArgs({this.key, required this.userId});
-
-  final Key? key;
-
-  final String userId;
-
-  @override
-  String toString() {
-    return 'AdminRoommateReportRouteArgs{key: $key, userId: $userId}';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! AdminRoommateReportRouteArgs) return false;
-    return key == other.key && userId == other.userId;
-  }
-
-  @override
-  int get hashCode => key.hashCode ^ userId.hashCode;
-}
-
-/// generated route for
-/// [AdminRoommateReportsScreen]
-class AdminRoommateReportsRoute extends PageRouteInfo<void> {
-  const AdminRoommateReportsRoute({List<PageRouteInfo>? children})
-    : super(AdminRoommateReportsRoute.name, initialChildren: children);
-
-  static const String name = 'AdminRoommateReportsRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const AdminRoommateReportsScreen();
-    },
-  );
-}
-
-/// generated route for
-/// [AdminUserDetailScreen]
-class AdminUserDetailRoute extends PageRouteInfo<AdminUserDetailRouteArgs> {
-  AdminUserDetailRoute({
-    Key? key,
-    required String id,
-    List<PageRouteInfo>? children,
-  }) : super(
-         AdminUserDetailRoute.name,
-         args: AdminUserDetailRouteArgs(key: key, id: id),
-         rawPathParams: {'id': id},
-         initialChildren: children,
-       );
-
-  static const String name = 'AdminUserDetailRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      final pathParams = data.inheritedPathParams;
-      final args = data.argsAs<AdminUserDetailRouteArgs>(
-        orElse: () => AdminUserDetailRouteArgs(id: pathParams.getString('id')),
-      );
-      return AdminUserDetailScreen(key: args.key, id: args.id);
-    },
-  );
-}
-
-class AdminUserDetailRouteArgs {
-  const AdminUserDetailRouteArgs({this.key, required this.id});
-
-  final Key? key;
-
-  final String id;
-
-  @override
-  String toString() {
-    return 'AdminUserDetailRouteArgs{key: $key, id: $id}';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! AdminUserDetailRouteArgs) return false;
-    return key == other.key && id == other.id;
-  }
-
-  @override
-  int get hashCode => key.hashCode ^ id.hashCode;
-}
-
-/// generated route for
-/// [AdminUsersScreen]
-class AdminUsersRoute extends PageRouteInfo<void> {
-  const AdminUsersRoute({List<PageRouteInfo>? children})
-    : super(AdminUsersRoute.name, initialChildren: children);
-
-  static const String name = 'AdminUsersRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const AdminUsersScreen();
-    },
-  );
-}
-
-/// generated route for
 /// [AgentProfileScreen]
 class AgentProfileRoute extends PageRouteInfo<AgentProfileRouteArgs> {
   AgentProfileRoute({
@@ -434,6 +163,52 @@ class CreateListingRouteArgs {
 
   @override
   int get hashCode => key.hashCode ^ listingId.hashCode;
+}
+
+/// generated route for
+/// [ForgotPasswordScreen]
+class ForgotPasswordRoute extends PageRouteInfo<ForgotPasswordRouteArgs> {
+  ForgotPasswordRoute({Key? key, String? email, List<PageRouteInfo>? children})
+    : super(
+        ForgotPasswordRoute.name,
+        args: ForgotPasswordRouteArgs(key: key, email: email),
+        initialChildren: children,
+      );
+
+  static const String name = 'ForgotPasswordRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ForgotPasswordRouteArgs>(
+        orElse: () => const ForgotPasswordRouteArgs(),
+      );
+      return ForgotPasswordScreen(key: args.key, email: args.email);
+    },
+  );
+}
+
+class ForgotPasswordRouteArgs {
+  const ForgotPasswordRouteArgs({this.key, this.email});
+
+  final Key? key;
+
+  final String? email;
+
+  @override
+  String toString() {
+    return 'ForgotPasswordRouteArgs{key: $key, email: $email}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ForgotPasswordRouteArgs) return false;
+    return key == other.key && email == other.email;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ email.hashCode;
 }
 
 /// generated route for
@@ -748,52 +523,98 @@ class SignInRouteArgs {
 }
 
 /// generated route for
-/// [ForgotPasswordScreen]
-class ForgotPasswordRoute extends PageRouteInfo<ForgotPasswordRouteArgs> {
-  ForgotPasswordRoute({Key? key, String? email, List<PageRouteInfo>? children})
-    : super(
-        ForgotPasswordRoute.name,
-        args: ForgotPasswordRouteArgs(key: key, email: email),
-        rawQueryParams: {'email': email},
-        initialChildren: children,
-      );
+/// [SocialComposerScreen]
+class SocialComposerRoute extends PageRouteInfo<SocialComposerRouteArgs> {
+  SocialComposerRoute({
+    Key? key,
+    String? listingId,
+    List<PageRouteInfo>? children,
+  }) : super(
+         SocialComposerRoute.name,
+         args: SocialComposerRouteArgs(key: key, listingId: listingId),
+         initialChildren: children,
+       );
 
-  static const String name = 'ForgotPasswordRoute';
+  static const String name = 'SocialComposerRoute';
 
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      final queryParams = data.queryParams;
-      final args = data.argsAs<ForgotPasswordRouteArgs>(
-        orElse: () =>
-            ForgotPasswordRouteArgs(email: queryParams.optString('email')),
+      final args = data.argsAs<SocialComposerRouteArgs>(
+        orElse: () => const SocialComposerRouteArgs(),
       );
-      return ForgotPasswordScreen(key: args.key, email: args.email);
+      return SocialComposerScreen(key: args.key, listingId: args.listingId);
     },
   );
 }
 
-class ForgotPasswordRouteArgs {
-  const ForgotPasswordRouteArgs({this.key, this.email});
+class SocialComposerRouteArgs {
+  const SocialComposerRouteArgs({this.key, this.listingId});
 
   final Key? key;
 
-  final String? email;
+  final String? listingId;
 
   @override
   String toString() {
-    return 'ForgotPasswordRouteArgs{key: $key, email: $email}';
+    return 'SocialComposerRouteArgs{key: $key, listingId: $listingId}';
   }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! ForgotPasswordRouteArgs) return false;
-    return key == other.key && email == other.email;
+    if (other is! SocialComposerRouteArgs) return false;
+    return key == other.key && listingId == other.listingId;
   }
 
   @override
-  int get hashCode => key.hashCode ^ email.hashCode;
+  int get hashCode => key.hashCode ^ listingId.hashCode;
+}
+
+/// generated route for
+/// [SocialHubScreen]
+class SocialHubRoute extends PageRouteInfo<SocialHubRouteArgs> {
+  SocialHubRoute({Key? key, String? listingId, List<PageRouteInfo>? children})
+    : super(
+        SocialHubRoute.name,
+        args: SocialHubRouteArgs(key: key, listingId: listingId),
+        initialChildren: children,
+      );
+
+  static const String name = 'SocialHubRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<SocialHubRouteArgs>(
+        orElse: () => const SocialHubRouteArgs(),
+      );
+      return SocialHubScreen(key: args.key, listingId: args.listingId);
+    },
+  );
+}
+
+class SocialHubRouteArgs {
+  const SocialHubRouteArgs({this.key, this.listingId});
+
+  final Key? key;
+
+  final String? listingId;
+
+  @override
+  String toString() {
+    return 'SocialHubRouteArgs{key: $key, listingId: $listingId}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! SocialHubRouteArgs) return false;
+    return key == other.key && listingId == other.listingId;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ listingId.hashCode;
 }
 
 /// generated route for

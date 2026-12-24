@@ -84,6 +84,11 @@ class AuthSessionNotifier extends AsyncNotifier<AuthUser?> {
     state = const AsyncData(null);
   }
 
+  Future<void> deleteAccount() async {
+    await ref.read(authRepositoryProvider).deleteAccount();
+    state = const AsyncData(null);
+  }
+
   Future<AuthUser> updateProfile({
     String? name,
     String? phone,

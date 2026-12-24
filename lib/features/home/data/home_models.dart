@@ -265,51 +265,8 @@ class AgentProfile {
   }
 }
 
-class NewsletterSubscriber {
-  const NewsletterSubscriber({
-    required this.id,
-    required this.email,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String email;
-  final DateTime createdAt;
-
-  factory NewsletterSubscriber.fromJson(Map<String, dynamic> json) {
-    return NewsletterSubscriber(
-      id: json['id'] as String,
-      email: json['email'] as String,
-      createdAt:
-          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-          DateTime.now(),
-    );
-  }
-}
-
 List<T> _list<T>(Object? raw, T Function(Map<String, dynamic> json) parse) {
   return (raw as List<dynamic>? ?? const [])
       .map((item) => parse(item as Map<String, dynamic>))
       .toList();
 }
-
-const promoIconKeys = [
-  'home_work',
-  'real_estate_agent',
-  'apartment',
-  'landscape',
-  'key',
-  'sell',
-  'campaign',
-  'villa',
-  'holiday_village',
-  'location_city',
-];
-
-const promoActions = [
-  'LIST_PROPERTY',
-  'SIGN_IN',
-  'OPEN_URL',
-  'SEARCH',
-  'OPEN_LISTING',
-];

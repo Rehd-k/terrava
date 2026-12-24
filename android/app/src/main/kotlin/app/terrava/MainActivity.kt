@@ -1,4 +1,4 @@
-package com.example.terrava
+package app.terrava
 
 import io.flutter.embedding.android.FlutterActivity
 

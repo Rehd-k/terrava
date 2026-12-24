@@ -12,9 +12,9 @@ const _stepTitles = [
 ];
 
 class CreateListingHeader extends ConsumerWidget {
-  const CreateListingHeader({super.key, required this.onSaveAndExit});
+  const CreateListingHeader({super.key, required this.onExit});
 
-  final VoidCallback onSaveAndExit;
+  final VoidCallback onExit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,9 +32,9 @@ class CreateListingHeader extends ConsumerWidget {
             child: Row(
               children: [
                 TextButton.icon(
-                  onPressed: onSaveAndExit,
+                  onPressed: onExit,
                   icon: const Icon(Icons.close, size: 18),
-                  label: const Text('Save & Exit'),
+                  label: const Text('Exit'),
                   style: TextButton.styleFrom(
                     foregroundColor: TerravaColors.onSurfaceVariant,
                     textStyle: const TextStyle(
@@ -92,6 +92,79 @@ class CreateListingHeader extends ConsumerWidget {
       ),
     );
   }
+}
+
+enum CreateListingExitChoice { discard, saveAndExit }
+
+Future<CreateListingExitChoice?> showCreateListingExitSheet(
+  BuildContext context, {
+  required bool canSaveDraft,
+}) {
+  return showModalBottomSheet<CreateListingExitChoice>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: TerravaColors.surface,
+    builder: (sheetContext) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Leave listing?',
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                canSaveDraft
+                    ? 'Save a draft to finish later, or exit without saving.'
+                    : 'Your progress will not be saved.',
+                style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
+                  color: TerravaColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (canSaveDraft) ...[
+                FilledButton(
+                  onPressed: () => Navigator.of(
+                    sheetContext,
+                  ).pop(CreateListingExitChoice.saveAndExit),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: TerravaColors.primary,
+                    foregroundColor: TerravaColors.onPrimary,
+                    minimumSize: const Size.fromHeight(48),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text('Save & Exit'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              OutlinedButton(
+                onPressed: () => Navigator.of(
+                  sheetContext,
+                ).pop(CreateListingExitChoice.discard),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: TerravaColors.onSurface,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(canSaveDraft ? 'Exit without saving' : 'Exit'),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: const Text('Keep editing'),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class CreateListingFooter extends ConsumerWidget {

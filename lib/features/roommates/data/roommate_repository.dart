@@ -115,55 +115,6 @@ class RoommateRepository {
     }
   }
 
-  Future<List<AdminRoommateReport>> fetchAdminQueue() async {
-    try {
-      final response = await _dio.get<List<dynamic>>(
-        '/admin/roommates/reports',
-      );
-      return (response.data ?? const [])
-          .map(
-            (item) =>
-                AdminRoommateReport.fromJson(item as Map<String, dynamic>),
-          )
-          .toList();
-    } on DioException catch (error) {
-      throw _map(error);
-    }
-  }
-
-  Future<AdminRoommateReport> fetchAdminReport(String userId) async {
-    try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/admin/roommates/reports/$userId',
-      );
-      return AdminRoommateReport.fromJson(response.data!);
-    } on DioException catch (error) {
-      throw _map(error);
-    }
-  }
-
-  Future<AdminRoommateReport> dismissReports(String userId) async {
-    try {
-      final response = await _dio.post<Map<String, dynamic>>(
-        '/admin/roommates/reports/$userId/dismiss',
-      );
-      return AdminRoommateReport.fromJson(response.data!);
-    } on DioException catch (error) {
-      throw _map(error);
-    }
-  }
-
-  Future<AdminRoommateReport> adminTakeDown(String userId) async {
-    try {
-      final response = await _dio.post<Map<String, dynamic>>(
-        '/admin/roommates/reports/$userId/takedown',
-      );
-      return AdminRoommateReport.fromJson(response.data!);
-    } on DioException catch (error) {
-      throw _map(error);
-    }
-  }
-
   Exception _map(DioException error) {
     if (error.type == DioExceptionType.cancel) {
       return error;

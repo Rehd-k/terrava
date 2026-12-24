@@ -128,6 +128,12 @@ class _SignedInProfile extends ConsumerWidget {
               onTap: () => context.router.root.push(const MyListingsRoute()),
             ),
             _MenuRow(
+              icon: Icons.campaign_outlined,
+              title: 'Social Hub',
+              subtitle: 'Connect accounts & publish listings',
+              onTap: () => context.router.root.push(SocialHubRoute()),
+            ),
+            _MenuRow(
               icon: Icons.favorite,
               title: 'Saved Properties',
               subtitle: 'Curated collection & beacons',
@@ -150,13 +156,6 @@ class _SignedInProfile extends ConsumerWidget {
               onTap: () =>
                   context.router.root.push(const RoommateEditorRoute()),
             ),
-            if (user.role == 'ADMIN')
-              _MenuRow(
-                icon: Icons.admin_panel_settings_outlined,
-                title: 'Admin',
-                subtitle: 'Approve users, listings, and reviews',
-                onTap: () => context.router.root.push(const AdminHomeRoute()),
-              ),
           ],
         ),
         const SizedBox(height: 8),
@@ -194,7 +193,60 @@ class _SignedInProfile extends ConsumerWidget {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: () => _deleteAccount(context, ref),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete account'),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Delete your account?'),
+      content: const Text(
+        'This permanently removes your profile, listings, saved homes, '
+        'messages, and roommate profile. It cannot be undone.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(dialogContext).colorScheme.error,
+          ),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(authSessionProvider.notifier).deleteAccount();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Your account was deleted')),
+    );
+  } catch (error) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          error is ApiException ? error.message : 'Could not delete account',
+        ),
+      ),
     );
   }
 }
