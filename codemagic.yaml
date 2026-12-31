@@ -5,7 +5,7 @@
 # Required in Codemagic (Teams > Integrations / Code signing identities /
 # Global variables):
 #   - App Store Connect API key integration named "App Manager"
-#   - Environment group "terra_app_env":
+#   - Environment group "public":
 #       MAPBOX_ACCESS_TOKEN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID,
 #       APPLE_SERVICE_ID, APPLE_REDIRECT_URI, IOS_APP_STORE_URL
 #       (optional overrides: API_BASE_URL, SHARE_BASE_URL)
@@ -51,7 +51,7 @@ workflows:
       xcode: latest
       cocoapods: default
       groups:
-        - terra_app_env
+        - public
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.theterrang.terra

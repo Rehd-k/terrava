@@ -42,7 +42,7 @@ In Codemagic: Teams > Integrations > Developer Portal > Connect, name it
 Google Cloud Console > Credentials > Create OAuth client ID > **iOS**, bundle
 ID `com.theterrang.terra`. Add the client ID:
 
-- Codemagic group `terra_app_env`: `GOOGLE_IOS_CLIENT_ID`. The build adds the
+- Codemagic group `public`: `GOOGLE_IOS_CLIENT_ID`. The build adds the
   reversed client ID URL scheme to `Info.plist` automatically.
 - API `GOOGLE_CLIENT_IDS`: Web client ID **and** iOS client ID, comma separated.
 
@@ -58,7 +58,7 @@ restart `web`. Check that
 
 ## 7. Build
 
-In Codemagic, start **ios-release**. It writes `.env` from `terra_app_env`,
+In Codemagic, start **ios-release**. It writes `.env` from `public`,
 runs tests, builds and signs the IPA, and uploads it to TestFlight. Install
 it on your iPhone with the TestFlight app (App Store Connect > TestFlight >
 Internal Testing, add yourself).
