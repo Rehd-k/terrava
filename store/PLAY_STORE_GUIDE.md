@@ -3,8 +3,7 @@
 Android package name: `com.theterrang.terra`. It can never change after the
 first upload.
 
-Builds come from Codemagic (`codemagic.yaml`, workflow **android-release**),
-or locally with `tool/build_play_release.ps1`.
+Codemagic is iOS only. Build Android locally with `tool/build_play_release.ps1`.
 
 ---
 
@@ -54,37 +53,19 @@ in the same project as your Web client:
    Without it, Google sign-in fails for people who install from Play.
 3. OAuth consent screen: app name **Terra**, privacy policy
    `https://theterrang.com/privacy`, set to **In production**.
-4. Put the Web client ID in the API's `GOOGLE_CLIENT_IDS` and in the
-   Codemagic `terra_app_env` group as `GOOGLE_WEB_CLIENT_ID`.
+4. Put the Web client ID in the API's `GOOGLE_CLIENT_IDS` and in the local
+   `.env` as `GOOGLE_WEB_CLIENT_ID`.
 
-## 4. Codemagic (Android)
-
-1. Sign up at <https://codemagic.io> with GitHub and add the `terrava` repo.
-2. Teams > Code signing identities > Android keystores: upload
-   `terra-upload.jks` with reference name **`terra_upload_key`**.
-3. Teams > Global variables: group **`terra_app_env`** with
-   `MAPBOX_ACCESS_TOKEN` (pk.), `GOOGLE_WEB_CLIENT_ID`,
-   `GOOGLE_IOS_CLIENT_ID`, `APPLE_SERVICE_ID`, `APPLE_REDIRECT_URI`,
-   `IOS_APP_STORE_URL`.
-4. Play Console publishing access: in Google Cloud create a service account,
-   create a JSON key, then in Play Console > Users and permissions invite the
-   service account email with **Release** permissions for Terra. Save the JSON
-   as `GCLOUD_SERVICE_ACCOUNT_CREDENTIALS` (secure) in group
-   **`google_play`**.
-5. Start the **android-release** workflow. It writes `.env`, runs tests,
-   builds a signed `.aab`, and uploads it to the internal testing track as a
-   draft.
-
-Google requires the **very first** `.aab` to be uploaded by hand in Play
-Console (step 6.3). Download it from the Codemagic build artifacts.
-
-Local alternative:
+## 4. Build the Android app bundle
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tool/build_play_release.ps1
 ```
 
 Output: `build/app/outputs/bundle/release/app-release.aab`.
+
+Google requires the **very first** `.aab` to be uploaded by hand in Play
+Console (step 6.3).
 
 ## 5. App Links (share links open the app)
 
@@ -148,4 +129,4 @@ New **personal** developer accounts must run a closed test with at least
 Organisation accounts skip this.
 
 For every update, raise the version name in `pubspec.yaml` (`1.0.0` ->
-`1.0.1`). Codemagic sets the build number automatically.
+`1.0.1`) and the build number after `+`.
