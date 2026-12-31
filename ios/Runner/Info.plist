@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Terrava</string>
+	<string>Terra</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>terrava</string>
+	<string>Terra</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -24,6 +24,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -46,15 +48,16 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Terrava uses your location to center the discovery map and show nearby listings.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Terrava uses your location to center the discovery map and show nearby listings.</string>
+	<string>Terra uses your location to center the discovery map and show nearby listings, and to confirm you are at a property when you list it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Terrava uses your photos so you can add images to a listing.</string>
+	<string>Terra uses your photos so you can add images to a listing or your profile.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Terra uses the camera so you can take photos of a property on site for your listing.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>
 		<string>https</string>
+		<string>mailto</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -62,10 +65,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.example.terrava</string>
+			<string>com.theterrang.terra</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>terrava</string>
+				<string>terra</string>
 			</array>
 		</dict>
 	</array>

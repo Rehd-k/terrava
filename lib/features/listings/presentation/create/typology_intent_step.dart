@@ -246,7 +246,7 @@ class TypologyIntentStep extends ConsumerWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'You can list multiple parcels or properties under your Terrava owner profile at any time.',
+                      'You can list multiple parcels or properties under your Terra owner profile at any time.',
                       style: TextStyle(
                         color: TerravaColors.onSurfaceVariant,
                         fontSize: 13,

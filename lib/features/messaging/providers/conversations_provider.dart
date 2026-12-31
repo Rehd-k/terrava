@@ -46,10 +46,21 @@ class ConversationsNotifier extends AsyncNotifier<List<ConversationSummary>> {
     state = AsyncData(next);
   }
 
+  void remove(String conversationId) {
+    final current = state.asData?.value ?? const <ConversationSummary>[];
+    state = AsyncData(
+      current.where((item) => item.id != conversationId).toList(),
+    );
+  }
+
   void _onEvent(RealtimeEvent event) {
     switch (event) {
       case RealtimeConversationEvent(:final conversation):
-        upsert(conversation);
+        if (conversation.blockedByMe) {
+          remove(conversation.id);
+        } else {
+          upsert(conversation);
+        }
       case RealtimeMessageEvent():
         break;
     }

@@ -120,6 +120,8 @@ class ConversationSummary {
     required this.unreadCount,
     required this.createdAt,
     this.lastMessageAt,
+    this.blockedByMe = false,
+    this.canMessage = true,
   });
 
   final String id;
@@ -131,6 +133,10 @@ class ConversationSummary {
   final int unreadCount;
   final DateTime createdAt;
   final DateTime? lastMessageAt;
+  final bool blockedByMe;
+
+  /// False when either person has blocked the other.
+  final bool canMessage;
 
   bool get isRoommate => kind == 'ROOMMATE';
 
@@ -159,6 +165,8 @@ class ConversationSummary {
       lastMessageAt: json['lastMessageAt'] == null
           ? null
           : DateTime.parse(json['lastMessageAt'] as String).toLocal(),
+      blockedByMe: json['blockedByMe'] as bool? ?? false,
+      canMessage: json['canMessage'] as bool? ?? true,
     );
   }
 
@@ -167,6 +175,8 @@ class ConversationSummary {
     int? unreadCount,
     DateTime? lastMessageAt,
     RoommateThreadContext? roommate,
+    bool? blockedByMe,
+    bool? canMessage,
   }) {
     return ConversationSummary(
       id: id,
@@ -178,6 +188,8 @@ class ConversationSummary {
       unreadCount: unreadCount ?? this.unreadCount,
       createdAt: createdAt,
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+      blockedByMe: blockedByMe ?? this.blockedByMe,
+      canMessage: canMessage ?? this.canMessage,
     );
   }
 }

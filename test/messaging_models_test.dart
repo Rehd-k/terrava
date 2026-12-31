@@ -36,6 +36,8 @@ void main() {
     expect(summary.listing?.city, 'Bel Air');
     expect(summary.lastMessage?.body, contains('pavilion'));
     expect(summary.unreadCount, 1);
+    expect(summary.canMessage, isTrue);
+    expect(summary.blockedByMe, isFalse);
     expect(
       formatThreadTime(
         DateTime(2026, 9, 8, 15, 4),
@@ -50,5 +52,26 @@ void main() {
       ),
       'Yesterday',
     );
+  });
+
+  test('reads block flags and keeps them through copyWith', () {
+    final summary = ConversationSummary.fromJson({
+      'id': 'convo-2',
+      'otherUser': {
+        'id': 'user-3',
+        'name': 'Ada Obi',
+        'verificationStatus': 'UNVERIFIED',
+      },
+      'unreadCount': 0,
+      'createdAt': '2026-09-08T11:00:00.000Z',
+      'blockedByMe': true,
+      'canMessage': false,
+    });
+
+    expect(summary.blockedByMe, isTrue);
+    expect(summary.canMessage, isFalse);
+    final read = summary.copyWith(unreadCount: 0);
+    expect(read.blockedByMe, isTrue);
+    expect(read.canMessage, isFalse);
   });
 }

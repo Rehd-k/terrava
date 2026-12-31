@@ -8,6 +8,7 @@ import 'package:terrava/core/theme/terrava_theme.dart';
 import 'package:terrava/features/auth/providers/auth_session_provider.dart';
 import 'package:terrava/features/messaging/data/messaging_repository.dart';
 import 'package:terrava/features/messaging/providers/conversations_provider.dart';
+import 'package:terrava/features/moderation/presentation/moderation_actions.dart';
 import 'package:terrava/features/roommates/data/roommate_models.dart';
 import 'package:terrava/features/roommates/data/roommate_repository.dart';
 import 'package:terrava/features/roommates/presentation/roommate_formatters.dart';
@@ -189,6 +190,19 @@ class _RoommateProfileScreenState extends ConsumerState<RoommateProfileScreen> {
     }
   }
 
+  Future<void> _block() async {
+    final blocked = await confirmAndBlock(
+      context,
+      ref,
+      userId: widget.userId,
+      name: _view?.name ?? 'this person',
+    );
+    if (blocked && mounted) {
+      ref.read(conversationsProvider.notifier).refresh();
+      context.router.pop(true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final view = _view;
@@ -288,7 +302,13 @@ class _RoommateProfileScreenState extends ConsumerState<RoommateProfileScreen> {
                     style: TextStyle(color: TerravaColors.onSurfaceVariant),
                   ),
                 const SizedBox(height: 8),
-                TextButton(onPressed: _report, child: const Text('Report')),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(onPressed: _report, child: const Text('Report')),
+                    TextButton(onPressed: _block, child: const Text('Block')),
+                  ],
+                ),
               ],
             ),
     );

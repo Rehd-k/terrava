@@ -14,6 +14,7 @@ import 'package:terrava/features/home/presentation/home_actions.dart';
 import 'package:terrava/features/home/presentation/home_format.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
 import 'package:terrava/features/listings/presentation/listing_formatters.dart';
+import 'package:terrava/features/search_history/presentation/recent_searches_panel.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -142,8 +143,24 @@ class _HomeHeroState extends State<HomeHero> {
                       ),
                     ),
                   ),
-                  const Expanded(
-                    child: IgnorePointer(child: SizedBox.expand()),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxHeight < 120) {
+                          return const SizedBox.shrink();
+                        }
+                        return Align(
+                          alignment: Alignment.bottomCenter,
+                          child: RecentSearchesPanel(
+                            controller: widget.searchController,
+                            focusNode: widget.searchFocus,
+                            onSelected: widget.onSubmit,
+                            margin: const EdgeInsets.only(bottom: 8),
+                            maxHeight: constraints.maxHeight - 8,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                   _HeroSearch(
                     controller: widget.searchController,

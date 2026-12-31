@@ -25,15 +25,17 @@ function Get-EnvValue($key) {
     return ''
 }
 
-if (-not (Get-EnvValue 'API_BASE_URL').StartsWith('https://')) {
-    $problems += 'API_BASE_URL in .env must be your public https:// API (release builds block plain http).'
+$apiBase = Get-EnvValue 'API_BASE_URL'
+if ($apiBase -ne '' -and -not $apiBase.StartsWith('https://')) {
+    $problems += 'API_BASE_URL in .env must be https://api.theterrang.com (or blank to use it by default). Release builds block plain http.'
 }
 if (-not (Get-EnvValue 'MAPBOX_ACCESS_TOKEN').StartsWith('pk.')) {
     $problems += 'MAPBOX_ACCESS_TOKEN in .env must be a public Mapbox token (pk....).'
 }
 $shareBase = Get-EnvValue 'SHARE_BASE_URL'
+if ($shareBase -eq '') { $shareBase = 'https://theterrang.com' }
 if (-not $shareBase.StartsWith('https://')) {
-    $problems += 'SHARE_BASE_URL in .env must be your public https:// share site.'
+    $problems += 'SHARE_BASE_URL in .env must be https://theterrang.com (or blank).'
 }
 if ((Get-EnvValue 'GOOGLE_WEB_CLIENT_ID') -eq '') {
     Write-Warning 'GOOGLE_WEB_CLIENT_ID is empty: Sign in with Google will not work.'
@@ -51,7 +53,7 @@ $shareHost = ([Uri]$shareBase).Host
 flutter pub get
 flutter build appbundle --release `
     --obfuscate --split-debug-info=build/symbols `
-    "--android-project-arg=terrava.shareHost=$shareHost"
+    "--android-project-arg=terra.shareHost=$shareHost"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host ''

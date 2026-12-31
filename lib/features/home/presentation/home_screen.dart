@@ -78,7 +78,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     searchController: _searchController,
                     searchFocus: _searchFocus,
                     onFilter: () => openMapFilters(context, ref),
-                    onSubmit: (query) => openMapSearch(context, ref, query),
+                    onSubmit: (query) {
+                      _searchFocus.unfocus();
+                      openMapSearch(context, ref, query);
+                    },
                   ),
                   HomesYoullLove(
                     signedIn: signedIn,

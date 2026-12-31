@@ -12,6 +12,8 @@ import 'package:terrava/features/messaging/data/messaging_models.dart';
 import 'package:terrava/features/messaging/data/messaging_repository.dart';
 import 'package:terrava/features/messaging/data/realtime_client.dart';
 import 'package:terrava/features/messaging/providers/conversations_provider.dart';
+import 'package:terrava/features/moderation/data/moderation_repository.dart';
+import 'package:terrava/features/moderation/presentation/moderation_actions.dart';
 
 @RoutePage()
 class ConversationScreen extends ConsumerStatefulWidget {
@@ -178,6 +180,80 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
   }
 
+  Future<void> _onThreadAction(_ThreadAction action) async {
+    final header = _header;
+    if (header == null) {
+      return;
+    }
+    final other = header.otherUser;
+    switch (action) {
+      case _ThreadAction.report:
+        await showReportSheet(
+          context,
+          ref,
+          target: ReportTarget.user,
+          targetId: other.id,
+          title: 'Report ${other.name}',
+        );
+      case _ThreadAction.block:
+        final blocked = await confirmAndBlock(
+          context,
+          ref,
+          userId: other.id,
+          name: other.name,
+        );
+        if (blocked && mounted) {
+          ref.read(conversationsProvider.notifier).remove(header.id);
+          context.router.maybePop();
+        }
+      case _ThreadAction.unblock:
+        await _unblock();
+    }
+  }
+
+  Future<void> _unblock() async {
+    final header = _header;
+    if (header == null) {
+      return;
+    }
+    final done = await unblockUser(
+      context,
+      ref,
+      userId: header.otherUser.id,
+      name: header.otherUser.name,
+    );
+    if (done && mounted) {
+      await _loadInitial();
+    }
+  }
+
+  Future<void> _reportMessage(ChatMessage message) async {
+    final header = _header;
+    final action = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListTile(
+          leading: const Icon(Icons.flag_outlined),
+          title: const Text('Report message'),
+          onTap: () => Navigator.of(sheetContext).pop(true),
+        ),
+      ),
+    );
+    if (action != true || !mounted) {
+      return;
+    }
+    await showReportSheet(
+      context,
+      ref,
+      target: ReportTarget.message,
+      targetId: message.id,
+      title: header == null
+          ? 'Report message'
+          : 'Report message from ${header.otherUser.name}',
+    );
+  }
+
   void _jumpToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) {
@@ -208,6 +284,28 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       )
                     : null,
               ),
+        actions: [
+          if (header != null)
+            PopupMenuButton<_ThreadAction>(
+              onSelected: _onThreadAction,
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _ThreadAction.report,
+                  child: Text('Report ${header.otherUser.name}'),
+                ),
+                if (header.blockedByMe)
+                  const PopupMenuItem(
+                    value: _ThreadAction.unblock,
+                    child: Text('Unblock'),
+                  )
+                else
+                  const PopupMenuItem(
+                    value: _ThreadAction.block,
+                    child: Text('Block'),
+                  ),
+              ],
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -250,16 +348,29 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       final messageIndex = _loadingOlder ? index - 1 : index;
                       final message = _messages[messageIndex];
                       final mine = me?.id == message.senderId;
-                      return _Bubble(message: message, mine: mine);
+                      return _Bubble(
+                        message: message,
+                        mine: mine,
+                        onLongPress: mine
+                            ? null
+                            : () => _reportMessage(message),
+                      );
                     },
                   ),
           ),
-          _Composer(
-            controller: _composer,
-            sending: _sending,
-            enabled: !_loading && _error == null,
-            onSend: _send,
-          ),
+          if (header != null && !header.canMessage)
+            _BlockedNotice(
+              blockedByMe: header.blockedByMe,
+              name: header.otherUser.name,
+              onUnblock: _unblock,
+            )
+          else
+            _Composer(
+              controller: _composer,
+              sending: _sending,
+              enabled: !_loading && _error == null,
+              onSend: _send,
+            ),
         ],
       ),
     );
@@ -312,7 +423,7 @@ class _ThreadTitle extends StatelessWidget {
                 Text(
                   header.otherUser.verificationStatus == 'VERIFIED'
                       ? 'Verified member'
-                      : 'Terrava member',
+                      : 'Terra member',
                   style: TextStyle(
                     fontSize: 12,
                     color: TerravaColors.outline,
@@ -394,60 +505,106 @@ class _ListingStrip extends StatelessWidget {
   }
 }
 
+enum _ThreadAction { report, block, unblock }
+
+class _BlockedNotice extends StatelessWidget {
+  const _BlockedNotice({
+    required this.blockedByMe,
+    required this.name,
+    required this.onUnblock,
+  });
+
+  final bool blockedByMe;
+  final String name;
+  final VoidCallback onUnblock;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        color: TerravaColors.surfaceContainerLow,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                blockedByMe
+                    ? 'You blocked $name. Unblock them to send messages.'
+                    : 'You can no longer reply to this conversation.',
+                style: TextStyle(color: TerravaColors.onSurfaceVariant),
+              ),
+            ),
+            if (blockedByMe)
+              TextButton(onPressed: onUnblock, child: const Text('Unblock')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.mine});
+  const _Bubble({required this.message, required this.mine, this.onLongPress});
 
   final ChatMessage message;
   final bool mine;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: _bubbleBody(context),
+      ),
+    );
+  }
+
+  Widget _bubbleBody(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: mine
+              ? TerravaColors.primary
+              : TerravaColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(mine ? 18 : 4),
+            bottomRight: Radius.circular(mine ? 4 : 18),
+          ),
         ),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: mine
-                ? TerravaColors.primary
-                : TerravaColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(18),
-              topRight: const Radius.circular(18),
-              bottomLeft: Radius.circular(mine ? 18 : 4),
-              bottomRight: Radius.circular(mine ? 4 : 18),
+        child: Column(
+          crossAxisAlignment: mine
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
+          children: [
+            Text(
+              message.body,
+              style: TextStyle(
+                color: mine ? TerravaColors.onPrimary : TerravaColors.onSurface,
+                height: 1.4,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: mine
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
-            children: [
-              Text(
-                message.body,
-                style: TextStyle(
-                  color: mine
-                      ? TerravaColors.onPrimary
-                      : TerravaColors.onSurface,
-                  height: 1.4,
-                ),
+            const SizedBox(height: 4),
+            Text(
+              formatThreadTime(message.createdAt),
+              style: TextStyle(
+                fontSize: 10,
+                color: mine
+                    ? TerravaColors.onPrimary.withValues(alpha: 0.7)
+                    : TerravaColors.outline,
               ),
-              const SizedBox(height: 4),
-              Text(
-                formatThreadTime(message.createdAt),
-                style: TextStyle(
-                  fontSize: 10,
-                  color: mine
-                      ? TerravaColors.onPrimary.withValues(alpha: 0.7)
-                      : TerravaColors.outline,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

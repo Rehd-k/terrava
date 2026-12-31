@@ -104,7 +104,7 @@ class SocialPostsTab extends ConsumerWidget {
                               builder: (context) => AlertDialog(
                                 title: const Text('Delete social post?'),
                                 content: const Text(
-                                  'This deletes the post on the social platform when supported. It does not delete your Terrava property listing.',
+                                  'This deletes the post on the social platform when supported. It does not delete your Terra property listing.',
                                 ),
                                 actions: [
                                   TextButton(

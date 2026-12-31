@@ -35,7 +35,7 @@ class TerravaApp extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     return DeepLinkListener(
       child: MaterialApp.router(
-        title: 'Terrava',
+        title: 'Terra',
         debugShowCheckedModeBanner: false,
         theme: buildTerravaTheme(),
         darkTheme: buildTerravaDarkTheme(),

@@ -33,7 +33,7 @@ class ErrorInterceptor extends Interceptor {
           requestOptions: err.requestOptions,
           error: ApiException(
             message:
-                'Unable to reach the Terrava server. Check that the API is running.',
+                'Unable to reach the Terra server. Check your internet connection and try again.',
             isNetworkError: true,
           ),
           type: err.type,

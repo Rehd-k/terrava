@@ -20,7 +20,11 @@ class SocialAuthException implements Exception {
   String toString() => message;
 }
 
-bool get googleSignInConfigured => AppConfig.googleWebClientId.isNotEmpty;
+/// On iOS the reversed iOS client ID must also be a URL scheme in Info.plist
+/// (the Codemagic build adds it), otherwise GoogleSignIn throws.
+bool get googleSignInConfigured =>
+    AppConfig.googleWebClientId.isNotEmpty &&
+    (!Platform.isIOS || AppConfig.googleIosClientId.isNotEmpty);
 
 bool get appleSignInConfigured =>
     Platform.isIOS ||

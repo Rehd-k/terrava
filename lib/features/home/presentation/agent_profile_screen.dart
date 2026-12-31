@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/features/auth/providers/auth_session_provider.dart';
 import 'package:terrava/features/home/presentation/home_format.dart';
 import 'package:terrava/features/home/providers/home_providers.dart';
 import 'package:terrava/features/listings/presentation/listing_formatters.dart';
+import 'package:terrava/features/moderation/data/moderation_repository.dart';
+import 'package:terrava/features/moderation/presentation/moderation_actions.dart';
 
 @RoutePage()
 class AgentProfileScreen extends ConsumerWidget {
@@ -19,7 +22,32 @@ class AgentProfileScreen extends ConsumerWidget {
     final profile = ref.watch(agentProfileProvider(id));
     return Scaffold(
       backgroundColor: TerravaColors.surface,
-      appBar: AppBar(title: const Text('Agent')),
+      appBar: AppBar(
+        title: const Text('Agent'),
+        actions: [
+          if (ref.watch(authSessionProvider).asData?.value?.id != id)
+            PopupMenuButton<String>(
+              onSelected: (action) async {
+                final name = profile.asData?.value.agent.name ?? 'this agent';
+                if (action == 'report') {
+                  await showReportSheet(
+                    context,
+                    ref,
+                    target: ReportTarget.user,
+                    targetId: id,
+                    title: 'Report $name',
+                  );
+                } else {
+                  await confirmAndBlock(context, ref, userId: id, name: name);
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'report', child: Text('Report')),
+                PopupMenuItem(value: 'block', child: Text('Block')),
+              ],
+            ),
+        ],
+      ),
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
@@ -52,7 +80,7 @@ class AgentProfileScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${agent.yearsOnPlatform} on Terrava',
+                          '${agent.yearsOnPlatform} on Terra',
                           style: TextStyle(
                             color: TerravaColors.onSurfaceVariant,
                           ),
@@ -90,9 +118,7 @@ class AgentProfileScreen extends ConsumerWidget {
                       width: 56,
                       height: 56,
                       child: listing.thumbnailUrl == null
-                          ? ColoredBox(
-                              color: TerravaColors.surfaceContainer,
-                            )
+                          ? ColoredBox(color: TerravaColors.surfaceContainer)
                           : CachedNetworkImage(
                               imageUrl: listing.thumbnailUrl!,
                               fit: BoxFit.cover,

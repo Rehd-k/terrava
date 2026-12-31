@@ -4,6 +4,15 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 class AppConfig {
   AppConfig._();
 
+  static const String productionApiBaseUrl = 'https://api.theterrang.com';
+  static const String productionWebBaseUrl = 'https://theterrang.com';
+  static const String _devApiBaseUrl = 'http://172.24.192.1:3000';
+
+  static const String privacyPolicyUrl = '$productionWebBaseUrl/privacy';
+  static const String termsUrl = '$productionWebBaseUrl/terms';
+  static const String supportUrl = '$productionWebBaseUrl/support';
+  static const String supportEmail = 'support@theterrang.com';
+
   static const String _apiBaseUrlFromEnv = String.fromEnvironment(
     'API_BASE_URL',
   );
@@ -24,17 +33,16 @@ class AppConfig {
     return dotenv.env[key]?.trim() ?? '';
   }
 
+  static String _trimSlash(String url) => url.replaceAll(RegExp(r'/+$'), '');
+
   /// NestJS API base URL.
   /// Set API_BASE_URL in the gitignored `.env`, or pass
   /// --dart-define=API_BASE_URL=...
   static String get apiBaseUrl {
     final fromFile = _file('API_BASE_URL');
-    if (fromFile.isNotEmpty) return fromFile;
-    if (_apiBaseUrlFromEnv.isNotEmpty) return _apiBaseUrlFromEnv;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://172.24.192.1:3000';
-    }
-    return 'http://172.24.192.1:3000';
+    if (fromFile.isNotEmpty) return _trimSlash(fromFile);
+    if (_apiBaseUrlFromEnv.isNotEmpty) return _trimSlash(_apiBaseUrlFromEnv);
+    return kReleaseMode ? productionApiBaseUrl : _devApiBaseUrl;
   }
 
   /// Mapbox public access token (`pk....`).
@@ -56,11 +64,11 @@ class AppConfig {
   /// HTTPS callback registered on the Apple Services ID.
   static String get appleRedirectUri => _file('APPLE_REDIRECT_URI');
 
-  /// Public share / deep-link base used for property links (terrava_web).
+  /// Public website used for property share links.
   static String get shareBaseUrl {
     final fromFile = _file('SHARE_BASE_URL');
-    if (fromFile.isNotEmpty) return fromFile.replaceAll(RegExp(r'/$'), '');
-    return 'http://172.24.192.1:3000';
+    if (fromFile.isNotEmpty) return _trimSlash(fromFile);
+    return productionWebBaseUrl;
   }
 
   static String shareUrlForListing(String listingId) =>
@@ -68,5 +76,9 @@ class AppConfig {
 
   static String get iosAppStoreUrl => _file('IOS_APP_STORE_URL');
 
-  static String get androidPlayStoreUrl => _file('ANDROID_PLAY_STORE_URL');
+  static String get androidPlayStoreUrl {
+    final fromFile = _file('ANDROID_PLAY_STORE_URL');
+    if (fromFile.isNotEmpty) return fromFile;
+    return 'https://play.google.com/store/apps/details?id=com.theterrang.terra';
+  }
 }

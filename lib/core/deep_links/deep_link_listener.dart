@@ -4,8 +4,10 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/router/app_router.dart';
+import 'package:terrava/features/auth/providers/auth_session_provider.dart';
 
-/// Handles Universal Links / App Links / custom-scheme opens for listings.
+/// Handles Universal Links / App Links / custom-scheme opens from the website
+/// and from shared listing links.
 class DeepLinkListener extends ConsumerStatefulWidget {
   const DeepLinkListener({super.key, required this.child});
 
@@ -36,22 +38,24 @@ class _DeepLinkListenerState extends ConsumerState<DeepLinkListener> {
   }
 
   void _handle(Uri uri) {
-    final listingId = _extractListingId(uri);
-    if (listingId == null) return;
+    final link = parseDeepLink(uri);
+    if (link == null) return;
     final router = ref.read(appRouterProvider);
-    router.push(ListingDetailRoute(id: listingId));
-  }
-
-  String? _extractListingId(Uri uri) {
-    // https://share.../l/:id  or terrava://listings/:id
-    final segments = uri.pathSegments;
-    if (segments.length >= 2 && (segments[0] == 'l' || segments[0] == 'listings')) {
-      return segments[1];
+    final user = ref.read(authSessionProvider).asData?.value;
+    switch (link.kind) {
+      case DeepLinkKind.listing:
+        router.push(ListingDetailRoute(id: link.id!));
+      case DeepLinkKind.agent:
+        router.push(AgentProfileRoute(id: link.id!));
+      case DeepLinkKind.signIn:
+        if (user == null) router.push(SignInRoute());
+      case DeepLinkKind.listProperty:
+        if (user == null) {
+          router.push(SignInRoute(intent: 'list'));
+        } else if (user.verificationStatus == 'VERIFIED') {
+          router.push(CreateListingRoute());
+        }
     }
-    if (segments.length == 1 && uri.host == 'listings') {
-      return segments[0];
-    }
-    return uri.queryParameters['listingId'];
   }
 
   @override
@@ -62,4 +66,41 @@ class _DeepLinkListenerState extends ConsumerState<DeepLinkListener> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+enum DeepLinkKind { listing, agent, signIn, listProperty }
+
+class DeepLink {
+  const DeepLink(this.kind, [this.id]);
+
+  final DeepLinkKind kind;
+  final String? id;
+}
+
+/// Parses `https://theterrang.com/l/:id` and `terra://...` links.
+/// Links that only open the app (home, search, social OAuth return) give null.
+DeepLink? parseDeepLink(Uri uri) {
+  final parts = [
+    if (uri.scheme != 'https' && uri.scheme != 'http' && uri.host.isNotEmpty)
+      uri.host,
+    ...uri.pathSegments.where((s) => s.isNotEmpty),
+  ];
+  if (parts.isEmpty) {
+    final listingId = uri.queryParameters['listingId'];
+    return listingId == null ? null : DeepLink(DeepLinkKind.listing, listingId);
+  }
+  final head = parts.first;
+  final id = parts.length >= 2 ? parts[1] : null;
+  switch (head) {
+    case 'l' || 'listings' when id != null:
+      return DeepLink(DeepLinkKind.listing, id);
+    case 'agents' when id != null:
+      return DeepLink(DeepLinkKind.agent, id);
+    case 'sign-in' || 'sign-up':
+      return const DeepLink(DeepLinkKind.signIn);
+    case 'list-property':
+      return const DeepLink(DeepLinkKind.listProperty);
+  }
+  final listingId = uri.queryParameters['listingId'];
+  return listingId == null ? null : DeepLink(DeepLinkKind.listing, listingId);
 }

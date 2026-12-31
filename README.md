@@ -1,4 +1,4 @@
-# Terrava (Flutter)
+# Terra (Flutter)
 
 Map-first real estate discovery client for the NestJS API at `http://localhost:3000`.
 

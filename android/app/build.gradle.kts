@@ -15,7 +15,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "app.terrava"
+    namespace = "com.theterrang.terra"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -25,13 +25,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.terrava"
+        applicationId = "com.theterrang.terra"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["shareHost"] =
-            (project.findProperty("terrava.shareHost") as String?) ?: "share.terrava.app"
+            (project.findProperty("terra.shareHost") as String?) ?: "theterrang.com"
     }
 
     signingConfigs {

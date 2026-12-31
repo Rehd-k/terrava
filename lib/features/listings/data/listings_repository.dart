@@ -54,6 +54,7 @@ class ListingsRepository {
     required String q,
     MapBounds? bounds,
     ListingFilters filters = ListingFilters.empty,
+    String? category,
     int limit = 50,
     CancelToken? cancelToken,
   }) async {
@@ -66,6 +67,9 @@ class ListingsRepository {
           ...filters.copyWith(clearQ: true).toQuery(),
           'limit': limit,
         },
+        options: category == null
+            ? null
+            : Options(headers: {'X-Search-Category': category}),
         cancelToken: cancelToken,
       );
       return (response.data ?? const [])

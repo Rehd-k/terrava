@@ -19,7 +19,7 @@ class SocialPerformanceTab extends ConsumerWidget {
         if (posts.isEmpty) {
           return const Center(
             child: Text(
-              'Performance metrics appear after posts are published through Terrava.',
+              'Performance metrics appear after posts are published through Terra.',
             ),
           );
         }

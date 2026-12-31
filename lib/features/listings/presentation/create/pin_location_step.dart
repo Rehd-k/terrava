@@ -143,7 +143,7 @@ class _PinLocationStepState extends ConsumerState<PinLocationStep> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Terrava is map-first. Accurate coordinates ensure nearby buyers discover your listing directly.',
+          'Terra is map-first. Accurate coordinates ensure nearby buyers discover your listing directly.',
           style: TextStyle(color: TerravaColors.onSurfaceVariant, height: 1.4),
         ),
         const SizedBox(height: 16),

@@ -1,0 +1,135 @@
+# Codemagic CI for Terra (com.theterrang.terra). Start builds manually from
+# the Codemagic dashboard. One-time setup is in store/APP_STORE_GUIDE.md
+# (iOS) and store/PLAY_STORE_GUIDE.md (Android).
+#
+# Required in Codemagic (Teams > Integrations / Code signing identities /
+# Global variables):
+#   - App Store Connect API key integration named "Terra ASC"
+#   - Android keystore uploaded with reference name "terra_upload_key"
+#   - Environment group "terra_app_env":
+#       MAPBOX_ACCESS_TOKEN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID,
+#       APPLE_SERVICE_ID, APPLE_REDIRECT_URI, IOS_APP_STORE_URL
+#       (optional overrides: API_BASE_URL, SHARE_BASE_URL)
+#   - Environment group "google_play":
+#       GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (Play Console service account JSON)
+
+definitions:
+  scripts:
+    - &write_env
+      name: Write .env (bundled public config)
+      script: |
+        {
+          echo "API_BASE_URL=${API_BASE_URL:-https://api.theterrang.com}"
+          echo "MAPBOX_ACCESS_TOKEN=${MAPBOX_ACCESS_TOKEN}"
+          echo "GOOGLE_WEB_CLIENT_ID=${GOOGLE_WEB_CLIENT_ID:-}"
+          echo "GOOGLE_IOS_CLIENT_ID=${GOOGLE_IOS_CLIENT_ID:-}"
+          echo "APPLE_SERVICE_ID=${APPLE_SERVICE_ID:-}"
+          echo "APPLE_REDIRECT_URI=${APPLE_REDIRECT_URI:-}"
+          echo "SHARE_BASE_URL=${SHARE_BASE_URL:-https://theterrang.com}"
+          echo "IOS_APP_STORE_URL=${IOS_APP_STORE_URL:-}"
+          echo "ANDROID_PLAY_STORE_URL=https://play.google.com/store/apps/details?id=com.theterrang.terra"
+        } > .env
+        case "$MAPBOX_ACCESS_TOKEN" in
+          pk.*) ;;
+          *) echo "MAPBOX_ACCESS_TOKEN must be a public pk. token"; exit 1 ;;
+        esac
+    - &pub_get
+      name: Flutter packages
+      script: flutter pub get
+    - &tests
+      name: Analyze and test
+      script: |
+        flutter analyze --no-fatal-infos
+        flutter test --exclude-tags live
+
+workflows:
+  ios-release:
+    name: iOS release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Terra ASC
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - terra_app_env
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.theterrang.terra
+    scripts:
+      - *write_env
+      - name: Google Sign-In URL scheme
+        script: |
+          if [ -n "$GOOGLE_IOS_CLIENT_ID" ]; then
+            REVERSED=$(echo "$GOOGLE_IOS_CLIENT_ID" | awk -F. '{for (i = NF; i > 0; i--) printf "%s%s", $i, (i > 1 ? "." : "")}')
+            PLIST=ios/Runner/Info.plist
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleTypeRole string Editor" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string $REVERSED" "$PLIST"
+            echo "Added URL scheme $REVERSED"
+          else
+            echo "GOOGLE_IOS_CLIENT_ID is empty: the Google button stays hidden on iOS."
+          fi
+      - *pub_get
+      - *tests
+      - name: CocoaPods
+        script: cd ios && pod install --repo-update
+      - name: Code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          flutter build ipa --release \
+            --build-number=$((BUILD_NUMBER + 1)) \
+            --obfuscate --split-debug-info=build/ios/symbols \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/symbols/**
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: Android release (Play internal testing)
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      java: 17
+      groups:
+        - terra_app_env
+        - google_play
+      android_signing:
+        - terra_upload_key
+    scripts:
+      - *write_env
+      - name: Signing config
+        script: |
+          cat > android/key.properties <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+      - *pub_get
+      - *tests
+      - name: Build app bundle
+        script: |
+          flutter build appbundle --release \
+            --build-number=$((BUILD_NUMBER + 1)) \
+            --obfuscate --split-debug-info=build/app/symbols \
+            --android-project-arg=terra.shareHost=theterrang.com
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/mapping/release/mapping.txt
+      - build/app/symbols/**
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true

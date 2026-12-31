@@ -19,6 +19,7 @@ import 'package:terrava/features/map/providers/location_provider.dart';
 import 'package:terrava/features/map/providers/map_home_request.dart';
 import 'package:terrava/features/map/providers/map_listings_provider.dart';
 import 'package:terrava/features/saved/presentation/save_listing_button.dart';
+import 'package:terrava/features/search_history/presentation/recent_searches_panel.dart';
 
 @RoutePage()
 class MapHomeScreen extends ConsumerStatefulWidget {
@@ -278,7 +279,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
               bottom: 110,
               child: _StatusBanner(
                 message:
-                    'See listings near you. Terrava opens the map on properties around you.',
+                    'See listings near you. Terra opens the map on properties around you.',
                 actionLabel: 'Use my location',
                 onAction: () =>
                     ref.read(locationControllerProvider.notifier).initialize(),
@@ -295,7 +296,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
               child: _StatusBanner(
                 message: _awayFromMarket(discovery.cameraTarget)
                     ? 'No approved beacons in this view. Search a city, or open Calabar, where listings are live.'
-                    : 'No approved beacons in this view. Search a city, or zoom out. Terrava only shows listings an admin has approved.',
+                    : 'No approved beacons in this view. Search a city, or zoom out. Terra only shows listings an admin has approved.',
                 actionLabel: 'Search',
                 onAction: _focusSearch,
                 secondaryActionLabel: _awayFromMarket(discovery.cameraTarget)
@@ -357,6 +358,16 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
               ),
             ),
           ],
+          Positioned(
+            left: 12,
+            right: 12,
+            top: MediaQuery.paddingOf(context).top + 12 + 48,
+            child: RecentSearchesPanel(
+              controller: _searchController,
+              focusNode: _searchFocus,
+              onSelected: _runSearch,
+            ),
+          ),
         ],
       ),
     );
@@ -484,6 +495,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     await _syncLocationPuck(ref.read(locationControllerProvider).permission);
     mapboxMap.addInteraction(
       TapInteraction.onMap((_) {
+        _searchFocus.unfocus();
         if (_ignoreNextMapTap) {
           _ignoreNextMapTap = false;
           return;
@@ -733,6 +745,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   }
 
   Future<void> _runSearch(String query) async {
+    _searchFocus.unfocus();
     final results = await ref
         .read(mapDiscoveryControllerProvider.notifier)
         .search(query);

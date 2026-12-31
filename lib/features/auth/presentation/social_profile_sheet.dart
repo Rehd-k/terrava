@@ -50,7 +50,7 @@ class _SocialProfileSheetState extends ConsumerState<_SocialProfileSheet> {
       return;
     }
     if (_purpose == null) {
-      setState(() => _error = 'Choose how you will use Terrava.');
+      setState(() => _error = 'Choose how you will use Terra.');
       return;
     }
     if (_needsListerRole && _listerRole == null) {
@@ -97,7 +97,7 @@ class _SocialProfileSheetState extends ConsumerState<_SocialProfileSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'A phone number and how you will use Terrava stay on your account.',
+              'A phone number and how you will use Terra stay on your account.',
               style: TextStyle(
                 color: TerravaColors.onSurfaceVariant,
                 height: 1.4,

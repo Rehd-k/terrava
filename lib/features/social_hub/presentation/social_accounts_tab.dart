@@ -30,7 +30,7 @@ class SocialAccountsTab extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Terrava never asks for your social media passwords. Connections use official OAuth.',
+            'Terra never asks for your social media passwords. Connections use official OAuth.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: TerravaColors.onSurfaceVariant,
             ),

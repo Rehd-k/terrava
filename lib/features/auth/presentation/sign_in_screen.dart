@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/network/api_exception.dart';
 import 'package:terrava/core/router/app_router.dart';
 import 'package:terrava/core/theme/terrava_theme.dart';
+import 'package:terrava/core/widgets/legal_links_note.dart';
 import 'package:terrava/core/widgets/terrava_logo.dart';
 import 'package:terrava/features/auth/data/social_auth.dart';
 import 'package:terrava/features/auth/presentation/social_profile_sheet.dart';
@@ -62,6 +63,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       'inquire' => 'Message the lister',
       'list' => 'List a property',
       'roommate' => 'Find a roommate',
+      'report' => 'Report a problem',
       _ => 'Create your account',
     };
   }
@@ -76,8 +78,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           'Create an account to pin a property and set your agency fee.',
         'roommate' =>
           'Create an account to publish a roommate profile and message people.',
+        'report' =>
+          'Create an account so our team can follow up on your report.',
         _ =>
-          'Join Terrava to save listings, message listers, or list a property.',
+          'Join Terra to save listings, message listers, or list a property.',
       };
     }
     return switch (widget.intent) {
@@ -85,6 +89,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       'inquire' => 'Sign in to message the lister.',
       'list' => 'Sign in to list a property on the map.',
       'roommate' => 'Sign in to publish a roommate profile or message someone.',
+      'report' => 'Sign in so our team can follow up on your report.',
       _ => 'Sign in to continue buyer and lister conversations.',
     };
   }
@@ -123,7 +128,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
     if (!_formKey.currentState!.validate()) return;
     if (_registering && _purpose == null) {
-      setState(() => _formError = 'Choose how you will use Terrava.');
+      setState(() => _formError = 'Choose how you will use Terra.');
       return;
     }
     if (_registering && _needsListerRole && _listerRole == null) {
@@ -545,9 +550,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   child: Text(
                     _registering
                         ? 'Already have an account? Sign in'
-                        : 'New to Terrava? Create an account',
+                        : 'New to Terra? Create an account',
                   ),
                 ),
+                const SizedBox(height: 4),
+                const LegalLinksNote(),
               ],
             ),
           ),

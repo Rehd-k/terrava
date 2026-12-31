@@ -15,6 +15,8 @@ import 'package:terrava/features/listings/presentation/listing_street_view_scree
 import 'package:terrava/features/map/providers/location_provider.dart';
 import 'package:terrava/features/messaging/data/messaging_repository.dart';
 import 'package:terrava/features/messaging/providers/conversations_provider.dart';
+import 'package:terrava/features/moderation/data/moderation_repository.dart';
+import 'package:terrava/features/moderation/presentation/moderation_actions.dart';
 import 'package:terrava/features/saved/presentation/save_listing_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -163,6 +165,8 @@ class _ListingDetailViewState extends ConsumerState<ListingDetailView> {
     );
     final about = listing.description ?? listing.property.description;
     final hasAbout = about != null && about.trim().isNotEmpty;
+    final isOwnListing =
+        ref.watch(authSessionProvider).asData?.value?.id == listing.lister.id;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _barSolid || !_hasImages
@@ -181,9 +185,7 @@ class _ListingDetailViewState extends ConsumerState<ListingDetailView> {
               images: images,
               pageController: _pageController,
               showChrome: widget.showChrome,
-              onAllPhotos: images.isEmpty
-                  ? null
-                  : () => _showAllPhotos(images),
+              onAllPhotos: images.isEmpty ? null : () => _showAllPhotos(images),
               onStreetView: _openStreetView,
             ),
             SliverPadding(
@@ -235,6 +237,25 @@ class _ListingDetailViewState extends ConsumerState<ListingDetailView> {
                   _LocationCard(listing: listing, distance: distance),
                   const SizedBox(height: 12),
                   _CostBreakdownCard(listing: listing),
+                  if (!isOwnListing) ...[
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () => showReportSheet(
+                          context,
+                          ref,
+                          target: ReportTarget.listing,
+                          targetId: listing.id,
+                          title: 'Report this listing',
+                        ),
+                        icon: const Icon(Icons.flag_outlined, size: 18),
+                        label: const Text('Report this listing'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: TerravaColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 132),
                 ]),
               ),
@@ -577,10 +598,7 @@ class _PhotoHero extends StatelessWidget {
               if (solid)
                 ColoredBox(color: TerravaColors.surfaceContainerLowest)
               else
-                _HeroPhotos(
-                  images: images,
-                  pageController: pageController,
-                ),
+                _HeroPhotos(images: images, pageController: pageController),
               if (showBoxes)
                 Positioned(
                   left: 12,
@@ -746,10 +764,7 @@ class _HeroIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final button = IconButton(
       onPressed: onPressed,
-      icon: Icon(
-        icon,
-        color: solid ? TerravaColors.onSurface : Colors.white,
-      ),
+      icon: Icon(icon, color: solid ? TerravaColors.onSurface : Colors.white),
     );
     if (solid) return button;
     return Padding(
@@ -1360,11 +1375,7 @@ class _LocationCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              Icon(
-                Icons.near_me,
-                size: 16,
-                color: TerravaColors.secondary,
-              ),
+              Icon(Icons.near_me, size: 16, color: TerravaColors.secondary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

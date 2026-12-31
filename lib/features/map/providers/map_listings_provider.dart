@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:terrava/core/network/api_exception.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';
 import 'package:terrava/features/listings/data/listings_repository.dart';
+import 'package:terrava/features/search_history/providers/search_history_provider.dart';
 
 /// Street-level floor so a listing just past the screen edge still loads.
 const mapDiscoveryMinRadiusMeters = 400.0;
@@ -227,7 +229,17 @@ class MapDiscoveryController extends Notifier<MapDiscoveryState> {
     try {
       final results = await ref
           .read(listingsRepositoryProvider)
-          .search(q: q, filters: state.filters);
+          .search(
+            q: q,
+            filters: state.filters,
+            category: switch (state.pill) {
+              MapFilterPill.all => null,
+              MapFilterPill.forSale => 'FOR_SALE',
+              MapFilterPill.land => 'LAND',
+              MapFilterPill.rental => 'RENTAL',
+            },
+          );
+      unawaited(ref.read(searchHistoryProvider.notifier).remember(q));
       state = state.copyWith(
         isSearching: false,
         isLoadingPins: false,

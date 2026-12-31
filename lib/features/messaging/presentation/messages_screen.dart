@@ -122,7 +122,8 @@ class _ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final unread = conversation.unreadCount > 0;
     final isRoommate = conversation.isRoommate;
-    final preview = conversation.lastMessage?.body ??
+    final preview =
+        conversation.lastMessage?.body ??
         (isRoommate
             ? 'Say hello'
             : 'Inquiry about ${conversation.listing?.title ?? 'this listing'}');

@@ -1,3 +1,7 @@
+// Needs the seeded NestJS API on localhost:3000. CI runs with --exclude-tags live.
+@Tags(['live'])
+library;
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrava/features/listings/data/listing_models.dart';

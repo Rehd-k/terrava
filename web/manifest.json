@@ -1,11 +1,11 @@
 {
-    "name": "terrava",
-    "short_name": "terrava",
+    "name": "Terra",
+    "short_name": "Terra",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#1A4023",
+    "theme_color": "#1A4023",
+    "description": "Terra — map-first real estate discovery",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
